@@ -1,0 +1,794 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 70;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4842114830D5DBBC00B6912C /* libsigfm.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B5957DF30CAEAA0001FAF6E /* libsigfm.a */; };
+		9B5958D130CAEB90001FAF6E /* plugin_start.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9B5958D030CAEB90001FAF6E /* plugin_start.cpp */; };
+		9B59590130CAEB90001FAF6E /* sigfm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9B59590030CAEB90001FAF6E /* sigfm.cpp */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		9B5957E730CAEAA0001FAF6E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9B5957CF30CAEAA0001FAF6E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9B5957E130CAEAA0001FAF6E;
+			remoteInfo = sigfm;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		9B5957C030CAEAA0001FAF6E /* NativeTouchID.kext */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NativeTouchID.kext; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B5957C130CAEAA0001FAF6E /* ntidd */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = ntidd; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B5957C230CAEAA0001FAF6E /* ntidctl */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = ntidctl; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B5957DF30CAEAA0001FAF6E /* libsigfm.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libsigfm.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B5958D030CAEB90001FAF6E /* plugin_start.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = plugin_start.cpp; sourceTree = "<group>"; };
+		9B5958D230CAEB90001FAF6E /* libkmod.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libkmod.a; path = MacKernelSDK/Library/x86_64/libkmod.a; sourceTree = SOURCE_ROOT; };
+		9B59590030CAEB90001FAF6E /* sigfm.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = sigfm.cpp; sourceTree = "<group>"; };
+		9B59590430CAEB90001FAF6E /* sigfm.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = sigfm.hpp; sourceTree = "<group>"; };
+		9B59590530CAEB90001FAF6E /* binary.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = binary.hpp; sourceTree = "<group>"; };
+		9B59590630CAEB90001FAF6E /* img-info.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = "img-info.hpp"; sourceTree = "<group>"; };
+		9B59590730CAEB90001FAF6E /* COPYING */ = {isa = PBXFileReference; lastKnownFileType = text; path = COPYING; sourceTree = "<group>"; };
+		9B59591030CAEB90001FAF6E /* build.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = build.sh; sourceTree = "<group>"; };
+		9B59591130CAEB90001FAF6E /* install_daemon.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = install_daemon.sh; sourceTree = "<group>"; };
+		9B59591230CAEB90001FAF6E /* uninstall_daemon.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = uninstall_daemon.sh; sourceTree = "<group>"; };
+		9B59591330CAEB90001FAF6E /* collect_logs.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = collect_logs.sh; sourceTree = "<group>"; };
+		9BA4771A30CAEE6B00DAABAA /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		48420FF930D5D49F00B6912C /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				cli/ntidctl_main.c,
+			);
+			target = 9B5957D230CAEAA0001FAF6E /* ntidctl */;
+		};
+		9B59581430CAEB2A001FAF6E /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 9B5957D030CAEAA0001FAF6E /* NativeTouchID */;
+		};
+		9B59584830CAEB32001FAF6E /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				cli/ntidctl_main.c,
+			);
+			target = 9B5957D130CAEAA0001FAF6E /* ntidd */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		9B59580130CAEAEE001FAF6E /* common */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); name = common; path = NativeTouchID/common; sourceTree = "<group>"; };
+		9B59580E30CAEB29001FAF6E /* kext */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (9B59581430CAEB2A001FAF6E /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); name = kext; path = NativeTouchID/kext; sourceTree = "<group>"; };
+		9B59583B30CAEB31001FAF6E /* daemon */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (9B59584830CAEB32001FAF6E /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 48420FF930D5D49F00B6912C /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); name = daemon; path = NativeTouchID/daemon; sourceTree = "<group>"; };
+		9B5958D430CAEB90001FAF6E /* Headers */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); name = Headers; path = Lilu.kext/Contents/Resources/Headers; sourceTree = SOURCE_ROOT; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		9B5957C730CAEAA0001FAF6E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B5957CC30CAEAA0001FAF6E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4842114830D5DBBC00B6912C /* libsigfm.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B5957CE30CAEAA0001FAF6E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B5957E330CAEAA0001FAF6E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		9B5957C330CAEAA0001FAF6E = {
+			isa = PBXGroup;
+			children = (
+				9B59580130CAEAEE001FAF6E /* common */,
+				9B59580E30CAEB29001FAF6E /* kext */,
+				9B59583B30CAEB31001FAF6E /* daemon */,
+				9B5957E930CAEAA0001FAF6E /* Dependencies */,
+				9B5958CA30CAEB8C001FAF6E /* Tools */,
+				9B5958D630CAEB90001FAF6E /* SDK */,
+				9BA4771A30CAEE6B00DAABAA /* README.md */,
+				9B5957C430CAEAA0001FAF6E /* Products */,
+				9B5957C530CAEAA0001FAF6E /* Frameworks */,
+			);
+			sourceTree = "<group>";
+			usesTabs = 1;
+		};
+		9B5957C430CAEAA0001FAF6E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				9B5957C030CAEAA0001FAF6E /* NativeTouchID.kext */,
+				9B5957C130CAEAA0001FAF6E /* ntidd */,
+				9B5957C230CAEAA0001FAF6E /* ntidctl */,
+				9B5957DF30CAEAA0001FAF6E /* libsigfm.a */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		9B5957C530CAEAA0001FAF6E /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				9B5958D230CAEB90001FAF6E /* libkmod.a */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		9B5957E930CAEAA0001FAF6E /* Dependencies */ = {
+			isa = PBXGroup;
+			children = (
+				9B59590830CAEB90001FAF6E /* sigfm */,
+			);
+			path = Dependencies;
+			sourceTree = "<group>";
+		};
+		9B5958CA30CAEB8C001FAF6E /* Tools */ = {
+			isa = PBXGroup;
+			children = (
+				9B59591030CAEB90001FAF6E /* build.sh */,
+				9B59591130CAEB90001FAF6E /* install_daemon.sh */,
+				9B59591230CAEB90001FAF6E /* uninstall_daemon.sh */,
+				9B59591330CAEB90001FAF6E /* collect_logs.sh */,
+			);
+			path = Tools;
+			sourceTree = "<group>";
+		};
+		9B5958D530CAEB90001FAF6E /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				9B5958D030CAEB90001FAF6E /* plugin_start.cpp */,
+			);
+			name = Library;
+			path = Lilu.kext/Contents/Resources/Library;
+			sourceTree = SOURCE_ROOT;
+		};
+		9B5958D630CAEB90001FAF6E /* SDK */ = {
+			isa = PBXGroup;
+			children = (
+				9B5958D430CAEB90001FAF6E /* Headers */,
+				9B5958D530CAEB90001FAF6E /* Library */,
+			);
+			name = SDK;
+			sourceTree = "<group>";
+		};
+		9B59590830CAEB90001FAF6E /* sigfm */ = {
+			isa = PBXGroup;
+			children = (
+				9B59590030CAEB90001FAF6E /* sigfm.cpp */,
+				9B59590430CAEB90001FAF6E /* sigfm.hpp */,
+				9B59590530CAEB90001FAF6E /* binary.hpp */,
+				9B59590630CAEB90001FAF6E /* img-info.hpp */,
+				9B59590730CAEB90001FAF6E /* COPYING */,
+			);
+			path = sigfm;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXHeadersBuildPhase section */
+		9B5957C830CAEAA0001FAF6E /* Headers */ = {
+			isa = PBXHeadersBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXHeadersBuildPhase section */
+
+/* Begin PBXNativeTarget section */
+		9B5957D030CAEAA0001FAF6E /* NativeTouchID */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9B5957D630CAEAA0001FAF6E /* Build configuration list for PBXNativeTarget "NativeTouchID" */;
+			buildPhases = (
+				9B5957C630CAEAA0001FAF6E /* Sources */,
+				9B5957C730CAEAA0001FAF6E /* Frameworks */,
+				9B5957C830CAEAA0001FAF6E /* Headers */,
+				9B5957C930CAEAA0001FAF6E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				9B59580E30CAEB29001FAF6E /* kext */,
+			);
+			name = NativeTouchID;
+			productName = NativeTouchID;
+			productReference = 9B5957C030CAEAA0001FAF6E /* NativeTouchID.kext */;
+			productType = "com.apple.product-type.kernel-extension";
+		};
+		9B5957D130CAEAA0001FAF6E /* ntidd */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9B5957D930CAEAA0001FAF6E /* Build configuration list for PBXNativeTarget "ntidd" */;
+			buildPhases = (
+				9B5957CB30CAEAA0001FAF6E /* Sources */,
+				9B5957CC30CAEAA0001FAF6E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9B5957E830CAEAA0001FAF6E /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				9B59583B30CAEB31001FAF6E /* daemon */,
+			);
+			name = ntidd;
+			productName = ntidd;
+			productReference = 9B5957C130CAEAA0001FAF6E /* ntidd */;
+			productType = "com.apple.product-type.tool";
+		};
+		9B5957D230CAEAA0001FAF6E /* ntidctl */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9B5957DC30CAEAA0001FAF6E /* Build configuration list for PBXNativeTarget "ntidctl" */;
+			buildPhases = (
+				9B5957CD30CAEAA0001FAF6E /* Sources */,
+				9B5957CE30CAEAA0001FAF6E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ntidctl;
+			productName = ntidctl;
+			productReference = 9B5957C230CAEAA0001FAF6E /* ntidctl */;
+			productType = "com.apple.product-type.tool";
+		};
+		9B5957E130CAEAA0001FAF6E /* sigfm */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9B5957E430CAEAA0001FAF6E /* Build configuration list for PBXNativeTarget "sigfm" */;
+			buildPhases = (
+				9B5957E230CAEAA0001FAF6E /* Sources */,
+				9B5957E330CAEAA0001FAF6E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = sigfm;
+			productName = sigfm;
+			productReference = 9B5957DF30CAEAA0001FAF6E /* libsigfm.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		9B5957CF30CAEAA0001FAF6E /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2660;
+				ORGANIZATIONNAME = lzhoang2801;
+				TargetAttributes = {
+					9B5957D030CAEAA0001FAF6E = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					9B5957D130CAEAA0001FAF6E = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					9B5957D230CAEAA0001FAF6E = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					9B5957E130CAEAA0001FAF6E = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = 9B5957D330CAEAA0001FAF6E /* Build configuration list for PBXProject "NativeTouchID" */;
+			compatibilityVersion = "Xcode 16.0.Superseded.1";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 9B5957C330CAEAA0001FAF6E;
+			productRefGroup = 9B5957C430CAEAA0001FAF6E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				9B5957D030CAEAA0001FAF6E /* NativeTouchID */,
+				9B5957D130CAEAA0001FAF6E /* ntidd */,
+				9B5957D230CAEAA0001FAF6E /* ntidctl */,
+				9B5957E130CAEAA0001FAF6E /* sigfm */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		9B5957C930CAEAA0001FAF6E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9B5957C630CAEAA0001FAF6E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9B5958D130CAEB90001FAF6E /* plugin_start.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B5957CB30CAEAA0001FAF6E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B5957CD30CAEAA0001FAF6E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B5957E230CAEAA0001FAF6E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9B59590130CAEB90001FAF6E /* sigfm.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		9B5957E830CAEAA0001FAF6E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9B5957E130CAEAA0001FAF6E /* sigfm */;
+			targetProxy = 9B5957E730CAEAA0001FAF6E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		9B5957D430CAEAA0001FAF6E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = x86_64;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				KERNEL_EXTENSION_HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/MacKernelSDK/Headers";
+				KERNEL_FRAMEWORK_HEADERS = "$(PROJECT_DIR)/MacKernelSDK/Headers";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+			};
+			name = Debug;
+		};
+		9B5957D530CAEAA0001FAF6E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = x86_64;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 3;
+				GCC_PREPROCESSOR_DEFINITIONS = "";
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				GCC_UNROLL_LOOPS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				KERNEL_EXTENSION_HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/MacKernelSDK/Headers";
+				KERNEL_FRAMEWORK_HEADERS = "$(PROJECT_DIR)/MacKernelSDK/Headers";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+			};
+			name = Release;
+		};
+		9B5957D730CAEAA0001FAF6E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_DEADCODE_DEADSTORES = NO;
+				CLANG_ANALYZER_DIVIDE_BY_ZERO = NO;
+				CLANG_ANALYZER_NULL_DEREFERENCE = NO;
+				CLANG_CXX_LIBRARY = "compiler-default";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				CODE_SIGN_STYLE = Manual;
+				CONFIGURATION_BUILD_DIR = "$(PROJECT_DIR)/build/$(CONFIGURATION)/$(TARGET_NAME)";
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = "$(MODULE_VERSION)";
+				DEAD_CODE_STRIPPING = YES;
+				DEPLOYMENT_POSTPROCESSING = YES;
+				GCC_ENABLE_FLOATING_POINT_LIBRARY_CALLS = NO;
+				GCC_ENABLE_KERNEL_DEVELOPMENT = NO;
+				GCC_GENERATE_DEBUGGING_SYMBOLS = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"MODULE_VERSION=$(MODULE_VERSION)",
+					"PRODUCT_NAME=$(PRODUCT_NAME)",
+					"LILU_CUSTOM_IOKIT_INIT=1",
+					"$(inherited)",
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(PROJECT_DIR)/NativeTouchID/common",
+					"$(PROJECT_DIR)/NativeTouchID/kext",
+					"$(PROJECT_DIR)/Lilu.kext/Contents/Resources",
+				);
+				INFOPLIST_FILE = NativeTouchID/kext/Info.plist;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/MacKernelSDK/Library/x86_64",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = "$(MODULE_VERSION)";
+				MODULE_NAME = com.lzhoang2801.NativeTouchID;
+				MODULE_START = "$(PRODUCT_NAME)_kern_start";
+				MODULE_STOP = "$(PRODUCT_NAME)_kern_stop";
+				MODULE_VERSION = 1.0.0;
+				OTHER_CFLAGS = (
+					"-msoft-float",
+					"-mno-mmx",
+					"-mno-sse",
+					"-mno-sse2",
+					"-mno-3dnow",
+					"-mno-avx",
+					"-fno-non-call-exceptions",
+					"-fno-builtin",
+					"-fno-asynchronous-unwind-tables",
+					"-Wno-unknown-warning-option",
+					"-Wno-ossharedptr-misuse",
+				);
+				OTHER_LDFLAGS = "-static";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lzhoang2801.NativeTouchID;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				RUN_CLANG_STATIC_ANALYZER = YES;
+				WRAPPER_EXTENSION = kext;
+			};
+			name = Debug;
+		};
+		9B5957D830CAEAA0001FAF6E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LIBRARY = "compiler-default";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				CODE_SIGN_STYLE = Manual;
+				CONFIGURATION_BUILD_DIR = "$(PROJECT_DIR)/build/$(CONFIGURATION)/$(TARGET_NAME)";
+				CURRENT_PROJECT_VERSION = "$(MODULE_VERSION)";
+				DEAD_CODE_STRIPPING = YES;
+				DEPLOYMENT_POSTPROCESSING = YES;
+				GCC_ENABLE_FLOATING_POINT_LIBRARY_CALLS = NO;
+				GCC_ENABLE_KERNEL_DEVELOPMENT = NO;
+				GCC_GENERATE_DEBUGGING_SYMBOLS = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"MODULE_VERSION=$(MODULE_VERSION)",
+					"PRODUCT_NAME=$(PRODUCT_NAME)",
+					"LILU_CUSTOM_IOKIT_INIT=1",
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(PROJECT_DIR)/NativeTouchID/common",
+					"$(PROJECT_DIR)/NativeTouchID/kext",
+					"$(PROJECT_DIR)/Lilu.kext/Contents/Resources",
+				);
+				INFOPLIST_FILE = NativeTouchID/kext/Info.plist;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/MacKernelSDK/Library/x86_64",
+				);
+				LLVM_LTO = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = "$(MODULE_VERSION)";
+				MODULE_NAME = com.lzhoang2801.NativeTouchID;
+				MODULE_START = "$(PRODUCT_NAME)_kern_start";
+				MODULE_STOP = "$(PRODUCT_NAME)_kern_stop";
+				MODULE_VERSION = 1.0.0;
+				OTHER_CFLAGS = (
+					"-msoft-float",
+					"-mno-mmx",
+					"-mno-sse",
+					"-mno-sse2",
+					"-mno-3dnow",
+					"-mno-avx",
+					"-fno-non-call-exceptions",
+					"-fno-builtin",
+					"-fno-asynchronous-unwind-tables",
+					"-Wno-unknown-warning-option",
+					"-Wno-ossharedptr-misuse",
+				);
+				OTHER_LDFLAGS = "-static";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lzhoang2801.NativeTouchID;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				WRAPPER_EXTENSION = kext;
+			};
+			name = Release;
+		};
+		9B5957DA30CAEAA0001FAF6E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CONFIGURATION_BUILD_DIR = "$(PROJECT_DIR)/build/$(CONFIGURATION)/$(TARGET_NAME)";
+				DEAD_CODE_STRIPPING = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(PROJECT_DIR)/NativeTouchID/common",
+					"$(PROJECT_DIR)/NativeTouchID/daemon",
+					"$(PROJECT_DIR)/NativeTouchID/daemon/core",
+					"$(PROJECT_DIR)/NativeTouchID/daemon/matcher/sigfm",
+					"$(PROJECT_DIR)/Dependencies/sigfm",
+					"$(PROJECT_DIR)/Dependencies/opencv/include/opencv4",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/build/$(CONFIGURATION)/sigfm",
+					"$(PROJECT_DIR)/Dependencies/opencv/lib",
+				);
+				OTHER_LDFLAGS = (
+					"-framework",
+					CoreFoundation,
+					"-framework",
+					IOKit,
+					"-framework",
+					Security,
+					"-lopencv_features2d",
+					"-lopencv_flann",
+					"-lopencv_imgproc",
+					"-lopencv_core",
+					"-lz",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lzhoang2801.ntidd;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		9B5957DB30CAEAA0001FAF6E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CONFIGURATION_BUILD_DIR = "$(PROJECT_DIR)/build/$(CONFIGURATION)/$(TARGET_NAME)";
+				DEAD_CODE_STRIPPING = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(PROJECT_DIR)/NativeTouchID/common",
+					"$(PROJECT_DIR)/NativeTouchID/daemon",
+					"$(PROJECT_DIR)/NativeTouchID/daemon/core",
+					"$(PROJECT_DIR)/NativeTouchID/daemon/matcher/sigfm",
+					"$(PROJECT_DIR)/Dependencies/sigfm",
+					"$(PROJECT_DIR)/Dependencies/opencv/include/opencv4",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/build/$(CONFIGURATION)/sigfm",
+					"$(PROJECT_DIR)/Dependencies/opencv/lib",
+				);
+				OTHER_LDFLAGS = (
+					"-framework",
+					CoreFoundation,
+					"-framework",
+					IOKit,
+					"-framework",
+					Security,
+					"-lopencv_features2d",
+					"-lopencv_flann",
+					"-lopencv_imgproc",
+					"-lopencv_core",
+					"-lz",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lzhoang2801.ntidd;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		9B5957DD30CAEAA0001FAF6E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CONFIGURATION_BUILD_DIR = "$(PROJECT_DIR)/build/$(CONFIGURATION)/$(TARGET_NAME)";
+				DEAD_CODE_STRIPPING = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lzhoang2801.ntidctl;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		9B5957DE30CAEAA0001FAF6E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CONFIGURATION_BUILD_DIR = "$(PROJECT_DIR)/build/$(CONFIGURATION)/$(TARGET_NAME)";
+				DEAD_CODE_STRIPPING = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lzhoang2801.ntidctl;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		9B5957E530CAEAA0001FAF6E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_OTHER_FLAGS = "-analyzer-disable-all-checks";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CONFIGURATION_BUILD_DIR = "$(PROJECT_DIR)/build/$(CONFIGURATION)/$(TARGET_NAME)";
+				DEAD_CODE_STRIPPING = YES;
+				EXECUTABLE_PREFIX = lib;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = NO;
+				GCC_WARN_UNINITIALIZED_AUTOS = NO;
+				GCC_WARN_UNUSED_FUNCTION = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(PROJECT_DIR)/Dependencies/sigfm",
+					"$(PROJECT_DIR)/Dependencies/opencv/include/opencv4",
+				);
+				OTHER_CFLAGS = "-Wno-enum-enum-conversion";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		9B5957E630CAEAA0001FAF6E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_OTHER_FLAGS = "-analyzer-disable-all-checks";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CONFIGURATION_BUILD_DIR = "$(PROJECT_DIR)/build/$(CONFIGURATION)/$(TARGET_NAME)";
+				DEAD_CODE_STRIPPING = YES;
+				EXECUTABLE_PREFIX = lib;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = NO;
+				GCC_WARN_UNINITIALIZED_AUTOS = NO;
+				GCC_WARN_UNUSED_FUNCTION = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(PROJECT_DIR)/Dependencies/sigfm",
+					"$(PROJECT_DIR)/Dependencies/opencv/include/opencv4",
+				);
+				OTHER_CFLAGS = "-Wno-enum-enum-conversion";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		9B5957D330CAEAA0001FAF6E /* Build configuration list for PBXProject "NativeTouchID" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9B5957D430CAEAA0001FAF6E /* Debug */,
+				9B5957D530CAEAA0001FAF6E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9B5957D630CAEAA0001FAF6E /* Build configuration list for PBXNativeTarget "NativeTouchID" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9B5957D730CAEAA0001FAF6E /* Debug */,
+				9B5957D830CAEAA0001FAF6E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9B5957D930CAEAA0001FAF6E /* Build configuration list for PBXNativeTarget "ntidd" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9B5957DA30CAEAA0001FAF6E /* Debug */,
+				9B5957DB30CAEAA0001FAF6E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9B5957DC30CAEAA0001FAF6E /* Build configuration list for PBXNativeTarget "ntidctl" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9B5957DD30CAEAA0001FAF6E /* Debug */,
+				9B5957DE30CAEAA0001FAF6E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9B5957E430CAEAA0001FAF6E /* Build configuration list for PBXNativeTarget "sigfm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9B5957E530CAEAA0001FAF6E /* Debug */,
+				9B5957E630CAEAA0001FAF6E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 9B5957CF30CAEAA0001FAF6E /* Project object */;
+}

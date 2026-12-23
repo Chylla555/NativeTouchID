@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Checkout MacKernelSDK
+        uses: actions/checkout@v7
+        with:
+          repository: acidanthera/MacKernelSDK
+          path: MacKernelSDK
+
+      - name: Show Xcode Version
+        run: xcodebuild -version
+
+      - name: Bootstrap Lilu SDK
+        run: |
+          src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/Lilu/master/Lilu/Scripts/bootstrap.sh) && eval "$src" || exit 1
+
+      - name: Build Debug
+        run: ./Tools/build.sh debug
+
+      - name: Build Release
+        run: ./Tools/build.sh
+
+      - name: Verify Matcher Self-Test
+        run: ./build/Release/ntidd/ntidd --sensor elan7001 --tool self-test
+
+      - name: Package Userspace Tools
+        run: |
+          set -euo pipefail
+          for cfg in Debug Release; do
+            version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "build/${cfg}/NativeTouchID/NativeTouchID.kext/Contents/Info.plist")"
+            suffix=""
+            if [ "${cfg}" = "Debug" ]; then
+              suffix="-debug"
+            fi
+            zip_path="${PWD}/build/${cfg}/NativeTouchID-${version}${suffix}.zip"
+            stage="build/${cfg}/NativeTouchID-package"
+            rm -rf "${stage}" "${zip_path}"
+            mkdir -p "${stage}"
+            cp -R "build/${cfg}/NativeTouchID/NativeTouchID.kext" "${stage}/"
+            cp "build/${cfg}/ntidd/ntidd" "build/${cfg}/ntidctl/ntidctl" "${stage}/"
+            cp NativeTouchID/daemon/com.lzhoang2801.ntidd.plist "${stage}/"
+            cp Tools/install_daemon.sh \
+               Tools/uninstall_daemon.sh \
+               Tools/enable_sudo_touchid.sh \
+               Tools/collect_logs.sh "${stage}/"
+            cp LICENSE "${stage}/"
+            for tool in ntidd ntidctl; do
+              if [ -d "build/${cfg}/${tool}/${tool}.dSYM" ]; then
+                cp -R "build/${cfg}/${tool}/${tool}.dSYM" "${stage}/"
+              fi
+            done
+            chmod +x "${stage}/ntidd" "${stage}/ntidctl" "${stage}/"*.sh
+            (cd "${stage}" && zip -qry "${zip_path}" .)
+            rm -rf "${stage}"
+            test -f "${zip_path}"
+            unzip -l "${zip_path}"
+          done
+
+      - name: Upload to Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Artifacts
+          path: build/*/*.zip
+          if-no-files-found: error
+
+      - name: Upload to Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v3
+        with:
+          files: build/*/*.zip

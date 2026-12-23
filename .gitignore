@@ -1,0 +1,9 @@
+.DS_Store
+DerivedData
+xcuserdata
+*.xcworkspace
+build/
+/MacKernelSDK
+/Lilu.kext
+__pycache__/
+*.pyc
