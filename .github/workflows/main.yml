@@ -57,6 +57,7 @@ jobs:
             mkdir -p "${stage}"
             cp -R "build/${cfg}/NativeTouchID/NativeTouchID.kext" "${stage}/"
             cp "build/${cfg}/ntidd/ntidd" "build/${cfg}/ntidctl/ntidctl" "${stage}/"
+            cp "build/${cfg}/sigfm/libsigfm.a" "${stage}/"
             cp NativeTouchID/daemon/com.lzhoang2801.ntidd.plist "${stage}/"
             cp Tools/install_daemon.sh \
                Tools/uninstall_daemon.sh \
