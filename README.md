@@ -11,7 +11,7 @@ A [Lilu](https://github.com/acidanthera/Lilu) plugin providing native macOS Touc
 
 #### Screenshots
 
-![Touch ID Setup-1](Assets/Setup-1.png) ![Touch ID Setup-2](Assets/Setup-2.png) ![Touch ID Settings, sudo Prompt, and Sensor Status](Assets/overview.png)|
+![Touch ID Setup-1](Assets/Setup-1.png) ![Touch ID Setup-2](Assets/Setup-2.png) ![Touch ID Settings, sudo Prompt, and Sensor Status](Assets/overview.png)
 
 | Add Fingerprint | Passwords | Passkey |
 | :---: | :---: | :---: |
