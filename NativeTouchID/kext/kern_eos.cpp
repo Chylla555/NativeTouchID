@@ -26,7 +26,7 @@
 #include <sys/random.h>
 #include <sys/sysctl.h>
 
-#include "ntid_ncm.hpp"
+#include "kern_ncm.hpp"
 
 NativeTouchIDEOS gNTIDEOS;
 
@@ -88,7 +88,7 @@ static bool registerBridgeBootSessionSysctl() {
         return true;
     struct sysctl_oid *bridgeOid = ntidFindKernBridgeOid();
     if (!bridgeOid) {
-        SYSLOG("eos-ntid", "existing XNU kern.bridge node not found in sysctl__kern_children");
+        SYSLOG("eos", "existing XNU kern.bridge node not found in sysctl__kern_children");
         return false;
     }
 
@@ -122,7 +122,7 @@ static bool registerBridgeBootSessionSysctl() {
         }
     }
     gBridgeSysctlRegistered = found;
-    SYSLOG("eos-ntid", "kern.bridge.bootsessionuuid = %s (attached=%d)",
+    SYSLOG("eos", "kern.bridge.bootsessionuuid = %s (attached=%d)",
            gBridgeBootSessionUUID, found ? 1 : 0);
     return found;
 }
@@ -203,11 +203,11 @@ static bool installT2CoprocessorShim() {
 
     IORegistryEntry *plat = IORegistryEntry::fromPath("/efi/platform", gIODTPlane);
     if (!plat) {
-        SYSLOG("eos-ntid", "failed to locate /efi/platform in IODeviceTree");
+        SYSLOG("eos", "failed to locate /efi/platform in IODeviceTree");
         return false;
     }
     if (plat->getMetaClass() != IOService::metaClass) {
-        SYSLOG("eos-ntid", "/efi/platform MetaClass is not plain IOService; skipping vtable shim");
+        SYSLOG("eos", "/efi/platform MetaClass is not plain IOService; skipping vtable shim");
         plat->release();
         return false;
     }
@@ -225,7 +225,7 @@ static bool installT2CoprocessorShim() {
         !orig_vptr[kSlotCopyPropOSStr] ||
         !orig_vptr[kSlotCopyPropOSSym] ||
         !orig_vptr[kSlotCopyPropCStrPlane]) {
-        SYSLOG("eos-ntid", "unexpected IOService vtable length %zu; skipping T2 shim", n);
+        SYSLOG("eos", "unexpected IOService vtable length %zu; skipping T2 shim", n);
         plat->release();
         return false;
     }
@@ -255,7 +255,7 @@ static bool installT2CoprocessorShim() {
     gPlatformHookAllocSize = total_slots * sizeof(void *);
     __atomic_store_n(reinterpret_cast<void ***>(plat), new_vptr, __ATOMIC_RELEASE);
     gCoprocessorShimActive = true;
-    SYSLOG("eos-ntid", "installed live /efi/platform T2 coprocessor shim (%zu slots)", n);
+    SYSLOG("eos", "installed live /efi/platform T2 coprocessor shim (%zu slots)", n);
     return true;
 }
 
@@ -273,16 +273,16 @@ static void restoreT2CoprocessorShim() {
     gPlatformHookAlloc = nullptr;
     gPlatformHookAllocSize = 0;
     gCoprocessorShimActive = false;
-    SYSLOG("eos-ntid", "restored /efi/platform original vtable");
+    SYSLOG("eos", "restored /efi/platform original vtable");
 }
 
 void NativeTouchIDEOS::init() {
     if (!lock)
         lock = IOLockAlloc();
     if (lock)
-        SYSLOG("eos-ntid", "EOS bridge monitor initialized");
+        SYSLOG("eos", "EOS bridge monitor initialized");
     else
-        SYSLOG("eos-ntid", "failed to allocate EOS bridge lock");
+        SYSLOG("eos", "failed to allocate EOS bridge lock");
 }
 
 bool NativeTouchIDEOS::startBridgeInterface(IOService *provider) {
@@ -301,7 +301,7 @@ bool NativeTouchIDEOS::startBridgeInterface(IOService *provider) {
     if (!topology)
         return false;
     if (!topology->start(provider, true) || !topology->controller()) {
-        SYSLOG("eos-ntid", "failed to create virtual iBridge USB/NCM hierarchy");
+        SYSLOG("eos", "failed to create virtual iBridge USB/NCM hierarchy");
         topology->stop();
         delete topology;
         return false;
@@ -324,7 +324,7 @@ bool NativeTouchIDEOS::startBridgeInterface(IOService *provider) {
         delete topology;
         return true;
     }
-    SYSLOG("eos-ntid", "virtual iBridge USB/NCM hierarchy created (link inactive until publish)");
+    SYSLOG("eos", "virtual iBridge USB/NCM hierarchy created (link inactive until publish)");
     return true;
 }
 
@@ -359,13 +359,13 @@ void NativeTouchIDEOS::shutdown() {
 
 bool NativeTouchIDEOS::ensureCoprocessorProperty() {
     if (isCoprocessorPropertySet()) {
-        DBGLOG("eos-ntid", "T2 coprocessor property already published");
+        DBGLOG("eos", "T2 coprocessor property already published");
         return true;
     }
 
     IORegistryEntry *platform = IORegistryEntry::fromPath("/efi/platform", gIODTPlane);
     if (!platform) {
-        SYSLOG("eos-ntid", "failed to locate /efi/platform in IODeviceTree");
+        SYSLOG("eos", "failed to locate /efi/platform in IODeviceTree");
         return false;
     }
 
@@ -387,7 +387,7 @@ bool NativeTouchIDEOS::ensureCoprocessorProperty() {
                 coprocessorPropertySet = true;
                 coprocessorPropertySpoofed = false;
             }
-            SYSLOG("eos-ntid", "apple-coprocessor-version already T2 (0x%x)", existingVal);
+            SYSLOG("eos", "apple-coprocessor-version already T2 (0x%x)", existingVal);
             platform->release();
             return true;
         }
@@ -407,14 +407,14 @@ bool NativeTouchIDEOS::ensureCoprocessorProperty() {
         coprocessorPropertySet = true;
         coprocessorPropertySpoofed = true;
     }
-    SYSLOG("eos-ntid", "live T2 coprocessor spoof active (0x%x), physical /efi/platform left untouched",
+    SYSLOG("eos", "live T2 coprocessor spoof active (0x%x), physical /efi/platform left untouched",
            kEOSCoprocessorVersionT2);
     return true;
 }
 
 IOReturn NativeTouchIDEOS::publishBridgeNub(IOService *provider, const NativeTouchIDEOSBridgeIn &config) {
     if (!provider || !lock) {
-        SYSLOG("eos-ntid", "publishBridgeNub invalid arguments: provider=%d lock=%d",
+        SYSLOG("eos", "publishBridgeNub invalid arguments: provider=%d lock=%d",
                provider ? 1 : 0, lock ? 1 : 0);
         return kIOReturnBadArgument;
     }
@@ -422,12 +422,12 @@ IOReturn NativeTouchIDEOS::publishBridgeNub(IOService *provider, const NativeTou
     bool t2Active = true;
     if (!ensureCoprocessorProperty()) {
         t2Active = false;
-        SYSLOG("eos-ntid",
+        SYSLOG("eos",
                "publishBridgeNub proceeding without T2 coprocessor shim; using external bridge identity");
     }
 
     if (!startBridgeInterface(provider)) {
-        SYSLOG("eos-ntid", "publishBridgeNub failed: NCM bridge interface unavailable");
+        SYSLOG("eos", "publishBridgeNub failed: NCM bridge interface unavailable");
         return kIOReturnNoDevice;
     }
 
@@ -437,7 +437,7 @@ IOReturn NativeTouchIDEOS::publishBridgeNub(IOService *provider, const NativeTou
         ncm->retain();
     IOLockUnlock(lock);
     if (!ncm) {
-        SYSLOG("eos-ntid", "publishBridgeNub failed: NCM controller missing");
+        SYSLOG("eos", "publishBridgeNub failed: NCM controller missing");
         return kIOReturnNoDevice;
     }
 
@@ -450,7 +450,7 @@ IOReturn NativeTouchIDEOS::publishBridgeNub(IOService *provider, const NativeTou
         strlcpy(activeBsdName, config.bsdName, sizeof(activeBsdName));
     IOLockUnlock(lock);
 
-    SYSLOG("eos-ntid",
+    SYSLOG("eos",
            "published iBridge T2 NCM bridge: interface=%s t2=%d coprocessorSet=%d",
            config.bsdName[0] != '\0' ? config.bsdName : "(driver-assigned)",
            t2Active ? 1 : 0,
@@ -461,7 +461,7 @@ IOReturn NativeTouchIDEOS::publishBridgeNub(IOService *provider, const NativeTou
 
 IOReturn NativeTouchIDEOS::unpublishBridgeNub() {
     if (!lock) {
-        SYSLOG("eos-ntid", "unpublishBridgeNub failed: lock unavailable");
+        SYSLOG("eos", "unpublishBridgeNub failed: lock unavailable");
         return kIOReturnNotReady;
     }
 
@@ -480,9 +480,9 @@ IOReturn NativeTouchIDEOS::unpublishBridgeNub() {
         if (wasPublished)
             ncm->setBridgePublished(false);
         ncm->release();
-        SYSLOG("eos-ntid", "unpublished iBridge T2 NCM bridge: interface=%s", previousBsdName);
+        SYSLOG("eos", "unpublished iBridge T2 NCM bridge: interface=%s", previousBsdName);
     } else {
-        DBGLOG("eos-ntid", "unpublishBridgeNub: no NCM controller");
+        DBGLOG("eos", "unpublishBridgeNub: no NCM controller");
     }
     return kIOReturnSuccess;
 }

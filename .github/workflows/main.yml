@@ -62,7 +62,8 @@ jobs:
             cp Tools/install_daemon.sh \
                Tools/uninstall_daemon.sh \
                Tools/enable_sudo_touchid.sh \
-               Tools/collect_logs.sh "${stage}/"
+               Tools/collect_logs.sh \
+               Tools/decrypt_psk.bat "${stage}/"
             cp LICENSE "${stage}/"
             for tool in ntidd ntidctl; do
               if [ -d "build/${cfg}/${tool}/${tool}.dSYM" ]; then

@@ -130,7 +130,6 @@ ioreg_prop() {
 /usr/sbin/ioreg -l -w0 -r -c NativeTouchID > "${TMP_DIR}/ioreg-NativeTouchID.txt" 2>/dev/null || true
 /usr/sbin/ioreg -l -w0 -r -c NativeTouchIDNCM > "${TMP_DIR}/ioreg-NativeTouchIDNCM.txt" 2>/dev/null || true
 /usr/sbin/ioreg -l -w0 -r -n "Apple T2 Controller" > "${TMP_DIR}/ioreg-AppleT2Controller.txt" 2>/dev/null || true
-/usr/sbin/ioreg -l -w0 -r -c NativeTouchIDTPM > "${TMP_DIR}/ioreg-NativeTouchIDTPM.txt" 2>/dev/null || true
 /usr/sbin/ioreg -l -w0 -p IODeviceTree -r -n FPRT > "${TMP_DIR}/ioreg-fprt.txt" 2>/dev/null || true
 /usr/sbin/ioreg -l -w0 -p IODeviceTree -n platform > "${TMP_DIR}/ioreg-platform.txt" 2>/dev/null || true
 
@@ -165,12 +164,10 @@ if [ -x /usr/local/bin/ntidctl ]; then
     if [ "${SOCKET_STATE}" = "present" ]; then
         capture_priv ntidctl-status.txt /usr/local/bin/ntidctl status
         capture_priv ntidctl-sensors.txt /usr/local/bin/ntidctl sensors
-        capture_priv ntidctl-tpm.txt /usr/local/bin/ntidctl tpm-status
         capture_priv ntidctl-list.txt /usr/local/bin/ntidctl list
         {
             echo "=== status ==="; cat "${TMP_DIR}/ntidctl-status.txt" 2>/dev/null || true
             echo "=== sensors ==="; cat "${TMP_DIR}/ntidctl-sensors.txt" 2>/dev/null || true
-            echo "=== tpm-status ==="; cat "${TMP_DIR}/ntidctl-tpm.txt" 2>/dev/null || true
             echo "=== list ==="; cat "${TMP_DIR}/ntidctl-list.txt" 2>/dev/null || true
         } > "${TMP_DIR}/ntidctl.txt"
     elif [ "${PRIV_MODE}" != "none" ]; then
@@ -198,7 +195,7 @@ if [ "${PRIV_MODE}" != "none" ]; then
             /usr/bin/tail -n 400 > "${TMP_DIR}/kernel-dmesg.log" 2>/dev/null || true
         DMESG_LINES="$(/usr/bin/wc -l < "${TMP_DIR}/kernel-dmesg.log" 2>/dev/null | /usr/bin/tr -d ' ')"
         DMESG_LINES="${DMESG_LINES:-0}"
-        AKS_LOG_LINES="$(/usr/bin/grep -c 'aks-ntid' "${TMP_DIR}/kernel-dmesg.log" 2>/dev/null || true)"
+        AKS_LOG_LINES="$(/usr/bin/grep -c 'aks:' "${TMP_DIR}/kernel-dmesg.log" 2>/dev/null || true)"
         AKS_LOG_LINES="${AKS_LOG_LINES:-0}"
         ACM_GRANT_FAILS="$(/usr/bin/grep -c 'grantMatchCredential failed' "${TMP_DIR}/kernel-dmesg.log" 2>/dev/null || true)"
         ACM_GRANT_FAILS="${ACM_GRANT_FAILS:-0}"
@@ -217,7 +214,7 @@ if [ -r "${LOG_FILE}" ]; then
     /usr/bin/tail -n 5000 "${LOG_FILE}" > "${TMP_DIR}/ntidd-log-tail.txt" 2>/dev/null || true
     LOG_SAMPLED="$(/usr/bin/wc -l < "${TMP_DIR}/ntidd-log-tail.txt" | /usr/bin/tr -d ' ')"
     # /var/log/ntidd.log persists across boots; scope diagnostics to the latest daemon run.
-    RUN_START_LINE="$(/usr/bin/grep -n -E '^\[ntid\] TPM 2\.0 (present transport=|service not present)|^\[ntid:error\] TPM present' \
+    RUN_START_LINE="$(/usr/bin/grep -n -E '^\[ntid\] T2 bridge interface=|^\[ntid:error\] iBridge AppleUSBNCMData' \
         "${TMP_DIR}/ntidd-log-tail.txt" 2>/dev/null | /usr/bin/tail -n 1 | /usr/bin/cut -d: -f1 || true)"
     if [ -n "${RUN_START_LINE}" ]; then
         /usr/bin/tail -n +"${RUN_START_LINE}" "${TMP_DIR}/ntidd-log-tail.txt" > "${TMP_DIR}/ntidd-log-run.txt"
@@ -263,7 +260,7 @@ if [ "${UNIFIED_LINES}" -gt 0 ]; then
 fi
 
 # ---- auth/biometry unified log (lock-screen and kernel AKS/ACM/EOS evidence) ----
-AUTH_PREDICATE='(process == "kernel" AND (eventMessage CONTAINS[c] "acm-ntid" OR eventMessage CONTAINS[c] "eos-ntid" OR eventMessage CONTAINS[c] "aks-ntid" OR eventMessage CONTAINS[c] "AppleKeyStore" OR eventMessage CONTAINS[c] "AppleCredentialManager" OR eventMessage CONTAINS[c] "ACMTRM")) OR process == "coreauthd" OR process == "loginwindow" OR process == "authd" OR process == "authorizationhost" OR process == "pam_localauthentication" OR process == "pam_aks" OR process == "lastatus" OR process == "SecurityAgent" OR (process == "remoted" AND (eventMessage CONTAINS[c] "iBridge" OR eventMessage CONTAINS[c] "Biometric" OR eventMessage CONTAINS[c] "eos" OR eventMessage CONTAINS[c] "Handshake" OR eventMessage CONTAINS[c] "59602" OR eventMessage CONTAINS[c] "remote_device")) OR (process == "biometrickitd" AND (eventMessage CONTAINS[c] "Bridge" OR eventMessage CONTAINS[c] "Biometric" OR eventMessage CONTAINS[c] "eos" OR eventMessage CONTAINS[c] "remote_device" OR eventMessage CONTAINS[c] "59610")) OR eventMessage CONTAINS[c] "LAVerifySEP" OR eventMessage CONTAINS[c] "verifySEP" OR eventMessage CONTAINS[c] "pam_localauthentication" OR eventMessage CONTAINS[c] "pam_sm_authenticate" OR eventMessage CONTAINS[c] "pam_aks" OR eventMessage CONTAINS[c] "MKBUnlockDevice" OR eventMessage CONTAINS[c] "MKBGetDeviceLockState" OR eventMessage CONTAINS[c] "LWKeybagSupport" OR eventMessage CONTAINS[c] "unlockKeybagForScreenLock" OR eventMessage CONTAINS[c] "Keybag state changed" OR eventMessage CONTAINS[c] "LACPasscodeMKBHelper" OR eventMessage CONTAINS[c] "MKB device unlock"'
+AUTH_PREDICATE='(process == "kernel" AND (eventMessage CONTAINS[c] "acm:" OR eventMessage CONTAINS[c] "eos:" OR eventMessage CONTAINS[c] "aks:" OR eventMessage CONTAINS[c] "AppleKeyStore" OR eventMessage CONTAINS[c] "AppleCredentialManager" OR eventMessage CONTAINS[c] "ACMTRM")) OR process == "coreauthd" OR process == "loginwindow" OR process == "authd" OR process == "authorizationhost" OR process == "pam_localauthentication" OR process == "pam_aks" OR process == "lastatus" OR process == "SecurityAgent" OR (process == "remoted" AND (eventMessage CONTAINS[c] "iBridge" OR eventMessage CONTAINS[c] "Biometric" OR eventMessage CONTAINS[c] "eos" OR eventMessage CONTAINS[c] "Handshake" OR eventMessage CONTAINS[c] "59602" OR eventMessage CONTAINS[c] "remote_device")) OR (process == "biometrickitd" AND (eventMessage CONTAINS[c] "Bridge" OR eventMessage CONTAINS[c] "Biometric" OR eventMessage CONTAINS[c] "eos" OR eventMessage CONTAINS[c] "remote_device" OR eventMessage CONTAINS[c] "59610")) OR eventMessage CONTAINS[c] "LAVerifySEP" OR eventMessage CONTAINS[c] "verifySEP" OR eventMessage CONTAINS[c] "pam_localauthentication" OR eventMessage CONTAINS[c] "pam_sm_authenticate" OR eventMessage CONTAINS[c] "pam_aks" OR eventMessage CONTAINS[c] "MKBUnlockDevice" OR eventMessage CONTAINS[c] "MKBGetDeviceLockState" OR eventMessage CONTAINS[c] "LWKeybagSupport" OR eventMessage CONTAINS[c] "unlockKeybagForScreenLock" OR eventMessage CONTAINS[c] "Keybag state changed" OR eventMessage CONTAINS[c] "LACPasscodeMKBHelper" OR eventMessage CONTAINS[c] "MKB device unlock"'
 /usr/bin/log show --last 30m --style compact --info --predicate "${AUTH_PREDICATE}" \
     > "${TMP_DIR}/unified-auth.raw" 2>/dev/null || true
 
@@ -358,7 +355,7 @@ fi
         echo "apple-coprocessor-version=${COPROCESSOR_VERSION:-missing}"
     fi
     echo "ntid-aks-class9-lockmask=${AKS_LOCKMASK:-missing}"
-    echo "kernel_dmesg=${DMESG_STATE} NativeTouchID_lines=${DMESG_LINES:-0} aks-ntid_lines=${AKS_LOG_LINES:-0} acm_grant_failures=${ACM_GRANT_FAILS:-0}"
+    echo "kernel_dmesg=${DMESG_STATE} NativeTouchID_lines=${DMESG_LINES:-0} aks_lines=${AKS_LOG_LINES:-0} acm_grant_failures=${ACM_GRANT_FAILS:-0}"
     echo
     echo "== SPI / FPRT =="
     echo "SPI0 IODeviceMemory=${SPI_LINE:-missing}"
@@ -409,7 +406,6 @@ publish ioreg-NativeTouchIDSPI.txt
 publish ioreg-NativeTouchID.txt
 publish ioreg-NativeTouchIDNCM.txt
 publish ioreg-AppleT2Controller.txt
-publish ioreg-NativeTouchIDTPM.txt
 publish ioreg-fprt.txt
 publish ioreg-platform.txt
 publish loaded-kexts.txt

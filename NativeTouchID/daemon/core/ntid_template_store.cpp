@@ -7,9 +7,7 @@
 
 #include "ntid_template_store.hpp"
 
-#include <CommonCrypto/CommonCryptor.h>
 #include <CommonCrypto/CommonDigest.h>
-#include <CommonCrypto/CommonHMAC.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -110,108 +108,6 @@ static bool writeFileAtomically0600(const std::string &finalPath, const uint8_t 
     return true;
 }
 
-static constexpr uint8_t kNtidTemplateMagic[4] {'N', 'T', 'V', '1'};
-static constexpr size_t kNtidTemplateHeaderLen = 4u + 1u + 3u + 16u;
-static constexpr size_t kNtidTemplateTagLen = 32u;
-
-static void deriveTemplateMacKey(const uint8_t key[32], uint8_t outKey[32]) {
-    static const uint8_t kLabel[] = "ntid-template-mac-v1";
-    CC_SHA256_CTX ctx;
-    CC_SHA256_Init(&ctx);
-    CC_SHA256_Update(&ctx, kLabel, static_cast<CC_LONG>(sizeof(kLabel) - 1u));
-    CC_SHA256_Update(&ctx, key, 32u);
-    CC_SHA256_Final(outKey, &ctx);
-    memset(&ctx, 0, sizeof(ctx));
-}
-
-static void computeTemplateTag(const uint8_t key[32],
-                               const uint8_t *headerAndCipher,
-                               size_t len,
-                               uint8_t outTag[32]) {
-    uint8_t macKey[32] {};
-    deriveTemplateMacKey(key, macKey);
-    CCHmac(kCCHmacAlgSHA256, macKey, sizeof(macKey), headerAndCipher, len, outTag);
-    memset(macKey, 0, sizeof(macKey));
-}
-
-static bool constantTimeEqual(const uint8_t *a, const uint8_t *b, size_t len) {
-    uint8_t diff = 0;
-    for (size_t i = 0; i < len; i++)
-        diff |= static_cast<uint8_t>(a[i] ^ b[i]);
-    return diff == 0;
-}
-
-static bool encryptTemplateBlob(const uint8_t key[32],
-                                const std::vector<uint8_t> &plain,
-                                std::vector<uint8_t> &out) {
-    if (!key || plain.empty())
-        return false;
-    uint8_t iv[kCCBlockSizeAES128] {};
-    arc4random_buf(iv, sizeof(iv));
-    std::vector<uint8_t> cipher(plain.size() + kCCBlockSizeAES128);
-    size_t moved = 0;
-    CCCryptorStatus st = CCCrypt(kCCEncrypt,
-                                 kCCAlgorithmAES,
-                                 kCCOptionPKCS7Padding,
-                                 key,
-                                 kCCKeySizeAES256,
-                                 iv,
-                                 plain.data(),
-                                 plain.size(),
-                                 cipher.data(),
-                                 cipher.size(),
-                                 &moved);
-    if (st != kCCSuccess || moved == 0u)
-        return false;
-    out.clear();
-    out.reserve(kNtidTemplateHeaderLen + moved + kNtidTemplateTagLen);
-    out.insert(out.end(), kNtidTemplateMagic, kNtidTemplateMagic + sizeof(kNtidTemplateMagic));
-    out.push_back(1u);
-    out.push_back(0u);
-    out.push_back(0u);
-    out.push_back(0u);
-    out.insert(out.end(), iv, iv + sizeof(iv));
-    out.insert(out.end(), cipher.begin(), cipher.begin() + static_cast<ptrdiff_t>(moved));
-    uint8_t tag[kNtidTemplateTagLen] {};
-    computeTemplateTag(key, out.data(), out.size(), tag);
-    out.insert(out.end(), tag, tag + sizeof(tag));
-    return true;
-}
-
-static bool decryptTemplateBlob(const uint8_t key[32],
-                                const std::vector<uint8_t> &raw,
-                                std::vector<uint8_t> &out) {
-    if (!key || raw.size() <= kNtidTemplateHeaderLen + kNtidTemplateTagLen)
-        return false;
-    if (memcmp(raw.data(), kNtidTemplateMagic, sizeof(kNtidTemplateMagic)) != 0 || raw[4] != 1u)
-        return false;
-    const size_t signedLen = raw.size() - kNtidTemplateTagLen;
-    uint8_t expectedTag[kNtidTemplateTagLen] {};
-    computeTemplateTag(key, raw.data(), signedLen, expectedTag);
-    if (!constantTimeEqual(expectedTag, raw.data() + signedLen, sizeof(expectedTag)))
-        return false;
-    const uint8_t *iv = raw.data() + 8u;
-    const uint8_t *cipher = raw.data() + kNtidTemplateHeaderLen;
-    size_t cipherLen = signedLen - kNtidTemplateHeaderLen;
-    std::vector<uint8_t> plain(cipherLen + kCCBlockSizeAES128);
-    size_t moved = 0;
-    CCCryptorStatus st = CCCrypt(kCCDecrypt,
-                                 kCCAlgorithmAES,
-                                 kCCOptionPKCS7Padding,
-                                 key,
-                                 kCCKeySizeAES256,
-                                 iv,
-                                 cipher,
-                                 cipherLen,
-                                 plain.data(),
-                                 plain.size(),
-                                 &moved);
-    if (st != kCCSuccess)
-        return false;
-    out.assign(plain.begin(), plain.begin() + static_cast<ptrdiff_t>(moved));
-    return true;
-}
-
 static bool parseUIDKey(const void *keyObj, uint32_t &uidOut) {
     std::string keyStr;
     if (!cfGetString(keyObj, keyStr) || keyStr.empty())
@@ -296,9 +192,7 @@ bool NTIDTemplateStore::matchesActiveDriver(const NTIDStoredIdentity &rec) const
     return activeDriverID_.empty() || rec.driverID == activeDriverID_;
 }
 
-NTIDTemplateStore::~NTIDTemplateStore() {
-    memset(storageKey_, 0, sizeof(storageKey_));
-}
+NTIDTemplateStore::~NTIDTemplateStore() {}
 
 std::string NTIDTemplateStore::uuidToString(const uint8_t uuid[16]) {
     char str[37] {};
@@ -348,32 +242,9 @@ static std::string templatePathForUUID(const uint8_t uuid[16]) {
     return std::string(NTID_TEMPLATES_DIR_PATH) + "/" + NTIDTemplateStore::uuidToString(uuid) + ".vtm";
 }
 
-void NTIDTemplateStore::setStorageKey(const uint8_t key[32], bool valid) {
-    if (valid && key) {
-        memcpy(storageKey_, key, sizeof(storageKey_));
-        storageKeyValid_ = true;
-    } else {
-        memset(storageKey_, 0, sizeof(storageKey_));
-        storageKeyValid_ = false;
-    }
-}
-
 bool NTIDTemplateStore::readTemplateBlobForUUID(const uint8_t uuid[16],
-                                                 std::vector<uint8_t> &templateBlob,
-                                                 bool &wasEncrypted) const {
-    wasEncrypted = false;
-    std::vector<uint8_t> raw;
-    if (!readWholeFile(templatePathForUUID(uuid), raw))
-        return false;
-    if (raw.size() >= sizeof(kNtidTemplateMagic) &&
-        memcmp(raw.data(), kNtidTemplateMagic, sizeof(kNtidTemplateMagic)) == 0) {
-        wasEncrypted = true;
-        if (!storageKeyValid_)
-            return false;
-        return decryptTemplateBlob(storageKey_, raw, templateBlob);
-    }
-    templateBlob = std::move(raw);
-    return true;
+                                                 std::vector<uint8_t> &templateBlob) const {
+    return readWholeFile(templatePathForUUID(uuid), templateBlob);
 }
 
 void NTIDTemplateStore::loadTemplatesFromDisk() {
@@ -381,11 +252,7 @@ void NTIDTemplateStore::loadTemplatesFromDisk() {
         for (NTIDStoredIdentity &rec : kv.second) {
             if (!matchesActiveDriver(rec))
                 continue;
-            bool wasEncrypted = false;
-            if (readTemplateBlobForUUID(rec.uuid, rec.templateBlob, wasEncrypted)) {
-                if (storageKeyValid_ && !wasEncrypted && !rec.templateBlob.empty())
-                    (void)persistTemplateBlobForUUID(rec.uuid, rec.templateBlob);
-            }
+            (void)readTemplateBlobForUUID(rec.uuid, rec.templateBlob);
         }
     }
 }
@@ -467,12 +334,6 @@ bool NTIDTemplateStore::saveMetadata() {
 bool NTIDTemplateStore::persistTemplateBlobForUUID(const uint8_t uuid[16], const std::vector<uint8_t> &templateBlob) {
     ensureSecureDir(NTID_STATE_DIR_PATH);
     ensureSecureDir(NTID_TEMPLATES_DIR_PATH);
-    if (storageKeyValid_ && !templateBlob.empty()) {
-        std::vector<uint8_t> encrypted;
-        if (!encryptTemplateBlob(storageKey_, templateBlob, encrypted))
-            return false;
-        return writeFileAtomically0600(templatePathForUUID(uuid), encrypted.data(), encrypted.size());
-    }
     return writeFileAtomically0600(templatePathForUUID(uuid), templateBlob.data(), templateBlob.size());
 }
 

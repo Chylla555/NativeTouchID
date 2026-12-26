@@ -3,7 +3,7 @@
 A [Lilu](https://github.com/acidanthera/Lilu) plugin providing native macOS Touch ID support for third-party fingerprint sensors on macOS, with a host daemon for the ELAN7001 (`eFSA80SC`) fingerprint sensor over Intel LPSS SPI.
 
 > [!WARNING]
-> Unlike Apple's Touch ID, NativeTouchID runs fingerprint matching and stores templates on the host under `/var/db/NativeTouchID` (`root`, `0700`/`0600`) without a hardware Secure Enclave, so it cannot protect against a compromised `root` account or unencrypted offline disk access. On systems with a TPM 2.0 device (CRB or TIS FIFO), templates are encrypted with a TPM-generated key sealed to PCR 7 and authenticated with HMAC-SHA256; without a usable TPM the daemon falls back to plaintext templates. Enabling **FileVault** is strongly recommended.
+> Unlike Apple's Touch ID, NativeTouchID runs fingerprint matching and stores templates on the host under `/var/db/NativeTouchID` (`root`, `0700`/`0600`) without a hardware Secure Enclave, so it cannot protect against a compromised `root` account or unencrypted offline disk access. Enabling **FileVault** is strongly recommended.
 >
 > The T2 / iBridge and class-9 keybag paths are host-side spoofs; no physical Apple T2 chip or Secure Enclave is used. Lock-screen Touch ID unlock works after the initial password login.
 >
@@ -25,7 +25,7 @@ Supported fingerprint sensors:
 
 | Driver | Sensor | Interface | Notes |
 |---|---|---|---|
-| `elan7001` | ELAN `ELAN7001` / `eFSA80SC` (80×80 press-mode) | Intel LPSS SPI (`NativeTouchIDSPI`) | Match-on-Host (SIGFM), TPM-backed template storage |
+| `elan7001` | ELAN `ELAN7001` / `eFSA80SC` (80×80 press-mode) | Intel LPSS SPI (`NativeTouchIDSPI`) | Match-on-Host (SIGFM) |
 
 #### Boot Arguments
 - `-ntidoff` to disable NativeTouchID
@@ -78,21 +78,30 @@ Verify the software matcher pipeline without hardware:
    sed "s/^#auth/auth/" /etc/pam.d/sudo_local.template | sudo tee /etc/pam.d/sudo_local
    ```
    Test with `sudo -k && sudo -v` so cached `sudo` credentials are cleared first.
-5. Check daemon, sensor, and TPM status:
+5. Check daemon and sensor status:
    ```sh
    sudo ntidctl status
    sudo ntidctl sensors
-   sudo ntidctl tpm-status
    sudo ntidctl list
    ```
 
-To uninstall, run `./Tools/uninstall_daemon.sh` (add `--purge` to also delete saved fingerprints, the sealed TPM blob, and `/var/log/ntidd.log`). This does not remove `NativeTouchID.kext` from OpenCore.
+To uninstall, run `./Tools/uninstall_daemon.sh` (add `--purge` to also delete saved fingerprints and `/var/log/ntidd.log`). This does not remove `NativeTouchID.kext` from OpenCore.
 
 #### Daemon Scripts
 
 - `Tools/install_daemon.sh [--debug]` installs `/usr/local/libexec/ntidd`, `/usr/local/bin/ntidctl`, and `/Library/LaunchDaemons/com.lzhoang2801.ntidd.plist`, then starts the launchd service. `--debug` adds `--verbose` and redirects output to `/var/log/ntidd.log`.
 - `Tools/enable_sudo_touchid.sh [--enable|--disable|--status]` manages the `pam_tid.so` entry in `/etc/pam.d/sudo_local`.
 - `Tools/uninstall_daemon.sh [--purge]` stops and unregisters the service and removes the daemon files. Fingerprint templates and logs are preserved unless `--purge` is passed.
+
+#### Windows Hello PSK Helper
+
+`Tools/decrypt_psk.bat` is included in release packages for Windows Hello dual-boot setups that supply a DPAPI-sealed PSK blob (`<sensor>.dpapi`). It is not required by the ELAN7001 sensor.
+
+1. Copy the exported `<sensor>.dpapi` file and `decrypt_psk.bat` to the Windows installation that configured Windows Hello.
+2. Run `decrypt_psk.bat` as Administrator. It requests elevation if needed, decrypts each `.dpapi` blob in the same folder, and writes the matching `.psk` file as 64 hexadecimal characters.
+3. Copy the generated `.psk` file back to the macOS installer folder.
+
+The batch file uses only built-in Windows PowerShell, DPAPI, and Task Scheduler components; it creates a temporary restricted work directory under `%ProgramData%` and removes the scheduled task and temporary files afterward.
 
 #### Diagnostics
 
@@ -102,14 +111,13 @@ If the sensor is not detected or enrollment fails, collect macOS-side diagnostic
 ./Tools/collect_logs.sh
 sudo ./Tools/collect_logs.sh --out ~/path/to/logs
 ```
-The SPI transfer path reports stage, FIFO progress, `SSSR`/`SSCR0`/`SSCR1`, and PCI command/PMCSR state on failure. `NativeTouchIDSPI` opens its `IOPCIDevice` provider before writing config space, forces PCI PMCSR to D0 for LPSS controllers left in D3 by firmware, then enables memory decode. It exposes the BAR address, PCI config/PMCSR diagnostics, clock, LPSS capabilities, and last transfer trace through `NtidSpiInfo`; `ntidd --probe-only --sensor elan7001` uses a privileged read-only info client so it can print that snapshot even while `ntidd` holds the exclusive SPI data path.
+The SPI transfer path reports stage, FIFO progress, `SSSR`/`SSCR0`/`SSCR1`, and PCI command/PMCSR state on failure. `NativeTouchIDSPI` opens its `IOPCIDevice` provider before writing config space, forces PCI PMCSR to D0 for LPSS controllers left in D3 by firmware, then enables memory decode. It exposes the BAR address, PCI config/PMCSR diagnostics, clock, LPSS capabilities, last transfer trace, and ACPI GPIO reset metadata through `NtidSpiInfo`; `ntidd --probe-only --sensor elan7001` uses a privileged read-only info client so it can print that snapshot even while `ntidd` holds the exclusive SPI data path. When the fingerprint ACPI device exposes a reset `GpioIo` resource, the kext parses `_CRS`, resolves the GPIO pad through `GPCL`, and pulses the reset line through the platform GPIO AML methods before sensor initialization.
 
 #### Driver Notes
 
 - **T2 coprocessor spoof:** after the daemon publishes the iBridge bridge, the kext installs a live `/efi/platform` property shim returning `apple-coprocessor-version = 0x20000` without modifying the physical device tree during early boot. The kext exposes the Apple T2 iBridge USB/NCM hierarchy (`Apple T2 Controller` with `AppleUSBCDCCompositeDevice`, `NCM Control`/`AppleUSBNCMControl`, and `NCM Data`/`AppleUSBNCMData`); the virtual NCM controller (`NativeTouchIDNCM`, MAC `ac:de:48:00:11:22`) advertises the original T2 identity (`idVendor 0x05ac`, `idProduct 0x8233`, `USBPortType 2`, 100 Mbps NCM medium and packet filters). `ntidd` finds the `AppleUSBNCMData` interface by its stock `IOModel=iBridge` registry signature and serves the RemoteXPC/RSD handshake (`iBridge2,16`, bridgeOS `24P6010`) on the NCM link so `remoted` discovers it and `biometrickitd` connects to the BridgeXPC endpoint on port `59610`. The daemon nudges `remoted`/`biometrickitd` once after publishing and refreshes `coreauthd` so `BiometryType` updates. BridgeXPC/EOS advertises `getBridgeVersion = 2` and bridgeOS `24P6010`. The macOS-assigned NCM BSD interface name (for example `en2`) is discovered dynamically and is not hardcoded.
-- **TPM-backed storage:** `NativeTouchIDTPM` attaches to the ACPI TPM 2.0 device and selects the matching transport: `MSFT0101` uses CRB (ACPI Start Method 7, base `0xFED40000` with control area `0xFED40040`), while `IFX0785` uses TIS FIFO (Start Method 6). The transport is exposed as `TPMTransport` and through `ntidctl tpm-status`. The daemon generates a 32-byte template key with `TPM2_GetRandom`, seals it to `PolicyPCR(SHA-256, PCR 7)` under an ECC P-256 SRK, and stores the sealed blob at `/var/db/NativeTouchID/tpm_storage.blob`. Template files use AES-256-CBC with a random IV plus an HMAC-SHA256 tag; a TPM NV monotonic counter (`0x01500001`) is incremented on each match. If no usable TPM is present, template storage falls back to the legacy plaintext format.
 - **Lock-screen verification:** the T2 spoof has no SEP endpoint, so `LAVerifySEP` validates the `coreauthd` ref key through AppleKeyStore's software class-9 key. Stock AppleKeyStore masks class-9 while the user keybag is locked; the kext keeps the class-9 lock mask enabled in software mode so native `verifySEP` signing can complete while locked. This is a host-side spoof and does not provide Secure Enclave security.
-- **Sensor initialization:** software reset, 80×80 eFSA80SC identification, two-page HV calibration, background capture.
+- **Sensor initialization:** optional ACPI GPIO hardware reset when available, software reset, 80×80 eFSA80SC identification, two-page HV calibration, background capture.
 - **Press capture:** finger-down/up detection with debounce, 120 ms settle, up to 3 captures gated on local ridge quality, 90° rotation, background subtraction, percentile normalization, and 7-tap Gaussian smoothing.
 - **Matching:** SIGFM with a minimum of 25 keypoints and threshold 40; optional aligned NCC fallback at 0.55; up to 16 stored samples per enrolled identity.
 - **Enrollment:** 8 accepted samples per finger; extend-enroll and adaptive updates append samples up to the 16-sample cap.
@@ -117,11 +125,11 @@ The SPI transfer path reports stage, FIFO progress, `SSSR`/`SSCR0`/`SSCR1`, and 
 
 #### Layout
 
-- `NativeTouchID/kext` – `NativeTouchID.kext`: T2 ACM/EOS bridge core, virtual iBridge NCM controller, `NativeTouchIDSPI` / `NtidSpiUserClient`, and `NativeTouchIDTPM` (`MSFT0101` CRB / `IFX0785` TIS FIFO TPM 2.0)
+- `NativeTouchID/kext` – `NativeTouchID.kext`: T2 ACM/EOS bridge core, virtual iBridge NCM controller, and `NativeTouchIDSPI` / `NtidSpiUserClient`
 - `NativeTouchID/daemon` – `ntidd` (BridgeXPC responder, template store, ELAN7001 SPI sensor driver, SIGFM matcher) and `ntidctl`
 - `Dependencies/sigfm` – SIGFM matcher source (LGPL-2.1-or-later, see `COPYING`)
 - `Dependencies/opencv` – minimal x86_64 static OpenCV 4.10.0 (`core`, `imgproc`, `features2d`, `flann`)
-- `Tools` – build, install, uninstall, sudo Touch ID setup, and diagnostic collection scripts
+- `Tools` – build, install, uninstall, sudo Touch ID setup, diagnostic collection, and Windows Hello PSK helper scripts
 
 #### Credits
 - [Apple](https://www.apple.com) for macOS

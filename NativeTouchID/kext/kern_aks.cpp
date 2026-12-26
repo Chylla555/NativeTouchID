@@ -60,9 +60,9 @@ void NativeTouchIDAKS::init() {
         lock = IOLockAlloc();
     auto err = lilu.onKextLoad(&kAksKextInfo, 1, onKextLoad, this);
     if (err != LiluAPI::Error::NoError)
-        SYSLOG("aks-ntid", "failed to register AppleKeyStore kext load callback: %d", err);
+        SYSLOG("aks", "failed to register AppleKeyStore kext load callback: %d", err);
     else
-        SYSLOG("aks-ntid", "AppleKeyStore kext load callback registered");
+        SYSLOG("aks", "AppleKeyStore kext load callback registered");
 }
 
 bool NativeTouchIDAKS::isValidClassProperties(mach_vm_address_t table) const {
@@ -109,10 +109,10 @@ void NativeTouchIDAKS::onKextLoad(
     void *user, KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size) {
     auto *self = static_cast<NativeTouchIDAKS *>(user);
     if (!self) {
-        SYSLOG("aks-ntid", "AppleKeyStore load callback without instance");
+        SYSLOG("aks", "AppleKeyStore load callback without instance");
         return;
     }
-    SYSLOG("aks-ntid",
+    SYSLOG("aks",
            "AppleKeyStore load callback: index=%zu addr=0x%llx size=0x%zx",
            index,
            static_cast<unsigned long long>(address),
@@ -130,16 +130,16 @@ void NativeTouchIDAKS::processKext(
         bool done = patched;
         IOLockUnlock(lock);
         if (done) {
-            DBGLOG("aks-ntid", "AppleKeyStore load callback skipped: class table already patched");
+            DBGLOG("aks", "AppleKeyStore load callback skipped: class table already patched");
             return;
         }
     } else if (patched) {
-        DBGLOG("aks-ntid", "AppleKeyStore load callback skipped: class table already patched");
+        DBGLOG("aks", "AppleKeyStore load callback skipped: class table already patched");
         return;
     }
 
     if (!shouldPatchSoftwareKeybag()) {
-        SYSLOG("aks-ntid", "skipping class-9 lock-mask patch: native coprocessor property already present");
+        SYSLOG("aks", "skipping class-9 lock-mask patch: native coprocessor property already present");
         return;
     }
 
@@ -148,17 +148,17 @@ void NativeTouchIDAKS::processKext(
         patcher.clearError();
         table = findClassProperties(address, size);
         if (table)
-            SYSLOG("aks-ntid", "resolved class table by pattern scan at 0x%llx",
+            SYSLOG("aks", "resolved class table by pattern scan at 0x%llx",
                    static_cast<unsigned long long>(table));
     }
     if (!table || !isValidClassProperties(table)) {
-        SYSLOG("aks-ntid", "failed to locate AppleKeyStore _key_class_properties (addr=0x%llx)",
+        SYSLOG("aks", "failed to locate AppleKeyStore _key_class_properties (addr=0x%llx)",
                static_cast<unsigned long long>(table));
         return;
     }
 
     if (!installKeybagUnlockHook(patcher, index, address, size))
-        SYSLOG("aks-ntid", "keybag unlock hook unavailable; Touch ID match will not unlock keybag");
+        SYSLOG("aks", "keybag unlock hook unavailable; Touch ID match will not unlock keybag");
 
     auto *lockMask = reinterpret_cast<uint32_t *>(
         table + static_cast<mach_vm_address_t>(kKeyClassBiometryRefKey) * kKeyClassEntryStride +
@@ -174,12 +174,12 @@ void NativeTouchIDAKS::processKext(
             patched = true;
         }
         publishClass9LockMask(oldMask);
-        SYSLOG("aks-ntid", "class-9 lock mask already software-enabled: 0x%x", oldMask);
+        SYSLOG("aks", "class-9 lock mask already software-enabled: 0x%x", oldMask);
         return;
     }
 
     if (MachInfo::setKernelWriting(true, KernelPatcher::kernelWriteLock) != KERN_SUCCESS) {
-        SYSLOG("aks-ntid", "failed to acquire write window for AppleKeyStore class table update");
+        SYSLOG("aks", "failed to acquire write window for AppleKeyStore class table update");
         return;
     }
 
@@ -198,7 +198,7 @@ void NativeTouchIDAKS::processKext(
     }
 
     publishClass9LockMask(newMask);
-    SYSLOG("aks-ntid",
+    SYSLOG("aks",
            "enabled class-9 software signing while locked: table=0x%llx oldMask=0x%x newMask=0x%x "
            "(no SEP endpoint in T2 host spoof)",
            static_cast<unsigned long long>(table),
@@ -215,11 +215,11 @@ bool NativeTouchIDAKS::installKeybagUnlockHook(
         {"_device_state_transition_internal", transitionSymbol},
     };
     if (!patcher.solveMultiple(index, reqs, address, size)) {
-        SYSLOG("aks-ntid", "failed to resolve AppleKeyStore keybag unlock symbols");
+        SYSLOG("aks", "failed to resolve AppleKeyStore keybag unlock symbols");
         return false;
     }
     if (!instanceSymbol || !transitionSymbol) {
-        SYSLOG("aks-ntid",
+        SYSLOG("aks",
                "AppleKeyStore keybag unlock symbols missing: instance=0x%llx transition=0x%llx",
                static_cast<unsigned long long>(instanceSymbol),
                static_cast<unsigned long long>(transitionSymbol));
@@ -239,11 +239,11 @@ bool NativeTouchIDAKS::installKeybagUnlockHook(
          origUnlockKeybagWithOpts},
     };
     if (!patcher.routeMultiple(index, routes, address, size)) {
-        SYSLOG("aks-ntid", "failed to route AppleKeyStore _unlock_keybag_with_opts");
+        SYSLOG("aks", "failed to route AppleKeyStore _unlock_keybag_with_opts");
         return false;
     }
     if (!origUnlockKeybagWithOpts) {
-        SYSLOG("aks-ntid", "AppleKeyStore _unlock_keybag_with_opts trampoline missing");
+        SYSLOG("aks", "AppleKeyStore _unlock_keybag_with_opts trampoline missing");
         return false;
     }
 
@@ -253,7 +253,7 @@ bool NativeTouchIDAKS::installKeybagUnlockHook(
     if (lock)
         IOLockUnlock(lock);
 
-    SYSLOG("aks-ntid",
+    SYSLOG("aks",
            "keybag unlock hooks ready: instanceSlot=0x%llx transition=0x%llx unlockTrampoline=0x%llx",
            static_cast<unsigned long long>(instanceSymbol),
            static_cast<unsigned long long>(transitionSymbol),
@@ -304,7 +304,7 @@ void NativeTouchIDAKS::cacheDerivedKey(const void *keybag, const uint8_t key[kKe
         return;
 
     if (!lock) {
-        SYSLOG("aks-ntid", "derived key for keybag handle=%d ignored: lock unavailable", handle);
+        SYSLOG("aks", "derived key for keybag handle=%d ignored: lock unavailable", handle);
         return;
     }
 
@@ -333,7 +333,7 @@ void NativeTouchIDAKS::cacheDerivedKey(const void *keybag, const uint8_t key[kKe
     memcpy(slot->key, key, kKeybagDerivedKeyLen);
     IOLockUnlock(lock);
 
-    DBGLOG("aks-ntid", "captured AppleKeyStore derived key for keybag handle=%d", handle);
+    DBGLOG("aks", "captured AppleKeyStore derived key for keybag handle=%d", handle);
 }
 
 void NativeTouchIDAKS::wipeKey(uint8_t *key, size_t len) const {
@@ -385,39 +385,39 @@ IOReturn NativeTouchIDAKS::unlockUserKeybag(uint32_t userID) {
     IOLockUnlock(lock);
 
     if (!found) {
-        SYSLOG("aks-ntid", "Touch ID keybag unlock skipped for uid=%u: no cached derived key for handle=%d",
+        SYSLOG("aks", "Touch ID keybag unlock skipped for uid=%u: no cached derived key for handle=%d",
                userID, handle);
         return kIOReturnNotReady;
     }
     if (!ready) {
         wipeKey(ctx.key, sizeof(ctx.key));
-        SYSLOG("aks-ntid", "Touch ID keybag unlock skipped for uid=%u: keybag hook not ready", userID);
+        SYSLOG("aks", "Touch ID keybag unlock skipped for uid=%u: keybag hook not ready", userID);
         return kIOReturnNotReady;
     }
 
     void *instance = *static_cast<void *const *>(instanceSlot);
     if (!instance) {
         wipeKey(ctx.key, sizeof(ctx.key));
-        SYSLOG("aks-ntid", "Touch ID keybag unlock skipped for uid=%u: AppleKeyStore instance is null", userID);
+        SYSLOG("aks", "Touch ID keybag unlock skipped for uid=%u: AppleKeyStore instance is null", userID);
         return kIOReturnNotReady;
     }
     void *gate = *reinterpret_cast<void **>(static_cast<uint8_t *>(instance) + kAksGateOffset);
     if (!gate) {
         wipeKey(ctx.key, sizeof(ctx.key));
-        SYSLOG("aks-ntid", "Touch ID keybag unlock skipped for uid=%u: AppleKeyStore gate is null", userID);
+        SYSLOG("aks", "Touch ID keybag unlock skipped for uid=%u: AppleKeyStore gate is null", userID);
         return kIOReturnNotReady;
     }
     void **vtable = *reinterpret_cast<void ***>(gate);
     if (!vtable) {
         wipeKey(ctx.key, sizeof(ctx.key));
-        SYSLOG("aks-ntid", "Touch ID keybag unlock skipped for uid=%u: AppleKeyStore gate vtable is null", userID);
+        SYSLOG("aks", "Touch ID keybag unlock skipped for uid=%u: AppleKeyStore gate vtable is null", userID);
         return kIOReturnNotReady;
     }
     auto runAction =
         reinterpret_cast<GateRunActionFn>(vtable[kGateRunActionVtableOffset / sizeof(void *)]);
     if (!runAction) {
         wipeKey(ctx.key, sizeof(ctx.key));
-        SYSLOG("aks-ntid", "Touch ID keybag unlock skipped for uid=%u: gate runAction is null", userID);
+        SYSLOG("aks", "Touch ID keybag unlock skipped for uid=%u: gate runAction is null", userID);
         return kIOReturnNotReady;
     }
 
@@ -425,12 +425,12 @@ IOReturn NativeTouchIDAKS::unlockUserKeybag(uint32_t userID) {
     wipeKey(ctx.key, sizeof(ctx.key));
 
     if (gateRet != kIOReturnSuccess) {
-        SYSLOG("aks-ntid", "Touch ID keybag unlock failed to enter AKS gate: uid=%u handle=%d ret=0x%x",
+        SYSLOG("aks", "Touch ID keybag unlock failed to enter AKS gate: uid=%u handle=%d ret=0x%x",
                userID, handle, gateRet);
         return kIOReturnError;
     }
     if (ctx.transitionRet != 0) {
-        SYSLOG("aks-ntid",
+        SYSLOG("aks",
                "Touch ID keybag unlock failed: uid=%u handle=%d transitionRet=%d flags=0x%llx",
                userID,
                handle,
@@ -439,7 +439,7 @@ IOReturn NativeTouchIDAKS::unlockUserKeybag(uint32_t userID) {
         return kIOReturnError;
     }
 
-    SYSLOG("aks-ntid", "Touch ID keybag unlock succeeded: uid=%u handle=%d state=AuxUnlocked flags=0x%llx",
+    SYSLOG("aks", "Touch ID keybag unlock succeeded: uid=%u handle=%d state=AuxUnlocked flags=0x%llx",
            userID, handle, static_cast<unsigned long long>(ctx.flags));
     return kIOReturnSuccess;
 }

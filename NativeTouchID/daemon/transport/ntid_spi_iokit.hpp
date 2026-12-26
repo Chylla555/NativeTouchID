@@ -30,6 +30,7 @@ public:
 
     bool getInfo(NtidSpiInfo &infoOut, std::string *errorOut = nullptr);
     static bool formatInfo(const NtidSpiInfo &info, std::string &out);
+    bool reset(bool activeHigh, uint32_t pulseMs, uint32_t settleMs = 0, std::string *errorOut = nullptr);
     bool transfer(const uint8_t *tx,
                   uint32_t txLength,
                   uint8_t *rx,

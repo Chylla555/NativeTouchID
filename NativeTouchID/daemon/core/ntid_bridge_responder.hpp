@@ -32,10 +32,6 @@ enum class NTIDCaptureFeedback : uint32_t;
 
 struct NTIDResponderConfig {
     bool verbose {false};
-    bool tpmPresent {false};
-    bool tpmStorageReady {false};
-    uint32_t tpmDidVid {0};
-    uint8_t tpmStorageKey[32] {};
     char bridgeInterface[16] {};
     uint16_t biometricPort {BM_EOS_BIOMETRIC_PORT};
     bool enableEOSDeviceQuery {true};

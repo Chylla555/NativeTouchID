@@ -34,8 +34,6 @@ public:
 
     bool load();
     bool saveMetadata();
-    void setStorageKey(const uint8_t key[32], bool valid);
-    bool storageKeyValid() const { return storageKeyValid_; }
 
     const uint8_t *deviceUUID() const { return deviceUUID_; }
     const uint8_t *groupUUID() const { return groupUUID_; }
@@ -68,12 +66,10 @@ private:
     bool matchesActiveDriver(const NTIDStoredIdentity &rec) const;
     void loadTemplatesFromDisk();
     bool persistTemplateBlobForUUID(const uint8_t uuid[16], const std::vector<uint8_t> &templateBlob);
-    bool readTemplateBlobForUUID(const uint8_t uuid[16], std::vector<uint8_t> &templateBlob, bool &wasEncrypted) const;
+    bool readTemplateBlobForUUID(const uint8_t uuid[16], std::vector<uint8_t> &templateBlob) const;
     void deleteTemplateFile(const uint8_t uuid[16]);
 
     std::string activeDriverID_;
-    uint8_t storageKey_[32] {};
-    bool storageKeyValid_ {false};
     uint8_t deviceUUID_[16] {};
     uint8_t groupUUID_[16] {};
     std::unordered_map<uint32_t, std::vector<NTIDStoredIdentity>> identitiesByUID_;

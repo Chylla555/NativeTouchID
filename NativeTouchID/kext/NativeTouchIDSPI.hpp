@@ -13,6 +13,7 @@
 #include <IOKit/IOMemoryDescriptor.h>
 #include <IOKit/IOService.h>
 #include <IOKit/pci/IOPCIDevice.h>
+#include <IOKit/acpi/IOACPIPlatformDevice.h>
 
 #include "NativeTouchIDSpiShared.h"
 
@@ -32,10 +33,13 @@ public:
                       uint32_t speedHz,
                       NtidSpiTransferOut *out);
     void copyInfo(NtidSpiInfo *out);
+    IOReturn resetGpio(uint32_t flags, uint32_t pulseMs);
 
 private:
     bool configurePci();
     bool mapController();
+    bool configureAcpi();
+    bool refreshResetState();
     bool initController();
     IOReturn transferLocked(const uint8_t *tx,
                             uint32_t txLength,
@@ -87,6 +91,10 @@ private:
     uint32_t bar0ConfigLow_ {0};
     uint32_t bar0ConfigHigh_ {0};
     uint32_t mapSource_ {0};
+    IOACPIPlatformDevice *acpiScope_ {nullptr};
+    IOACPIPlatformDevice *acpiSensor_ {nullptr};
+    char fallbackResetField_ [32] {};
+    NtidSpiAcpiInfo acpi_ {};
     NtidSpiTransferOut lastTrace_ {};
 };
 

@@ -37,6 +37,19 @@
 			<key>IOUserClientClass</key>
 			<string>NativeTouchIDUserClient</string>
 		</dict>
+		<key>NativeTouchIDBootstrap</key>
+		<dict>
+			<key>CFBundleIdentifier</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>IOClass</key>
+			<string>NativeTouchIDBootstrap</string>
+			<key>IOMatchCategory</key>
+			<string>com.lzhoang2801.NativeTouchID.Bootstrap</string>
+			<key>IOProviderClass</key>
+			<string>IOResources</string>
+			<key>IOResourceMatch</key>
+			<string>IOKit</string>
+		</dict>
 		<key>NativeTouchIDSPI</key>
 		<dict>
 			<key>CFBundleIdentifier</key>
@@ -53,22 +66,24 @@
 			<string>0x51aa8086</string>
 			<key>IOUserClientClass</key>
 			<string>NativeTouchIDSpiUserClient</string>
-		</dict>
-		<key>NativeTouchIDTPM</key>
-		<dict>
-			<key>CFBundleIdentifier</key>
-			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-			<key>IOClass</key>
-			<string>NativeTouchIDTPM</string>
-			<key>IOMatchCategory</key>
-			<string>com.lzhoang2801.NativeTouchID.TPM</string>
-			<key>IOProviderClass</key>
-			<string>IOACPIPlatformDevice</string>
-			<key>IONameMatch</key>
+			<key>NTIDGPIOControllers</key>
 			<array>
-				<string>IFX0785</string>
-				<string>MSFT0101</string>
+				<string>INT344B</string>
+				<string>INT3450</string>
+				<string>INT3451</string>
+				<string>INT3455</string>
+				<string>INT345D</string>
+				<string>INT34BB</string>
+				<string>INT34C5</string>
+				<string>INT34C6</string>
+				<string>INTC1055</string>
+				<string>INTC1056</string>
 			</array>
+			<key>NTIDSPISensors</key>
+			<dict>
+				<key>ELAN7001</key>
+				<dict/>
+			</dict>
 		</dict>
 	</dict>
 	<key>NSHumanReadableCopyright</key>
@@ -83,12 +98,12 @@
 		<string>1.0</string>
 		<key>com.apple.driver.usb.cdc.ncm</key>
 		<string>5.0</string>
-		<key>com.apple.iokit.IOACPIFamily</key>
-		<string>1.4</string>
 		<key>com.apple.iokit.IOPCIFamily</key>
 		<string>2.9</string>
 		<key>com.apple.iokit.IONetworkingFamily</key>
 		<string>3.3</string>
+		<key>com.apple.iokit.IOACPIFamily</key>
+		<string>1.0.0</string>
 		<key>com.apple.kpi.iokit</key>
 		<string>12.0.0</string>
 		<key>com.apple.kpi.libkern</key>

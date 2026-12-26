@@ -87,19 +87,3 @@ IOReturn NTIDKernelClient::unpublishEOSBridge() {
         return kIOReturnNotOpen;
     return IOConnectCallStructMethod(connect_, kNTIDMethodUnpublishEOSBridge, nullptr, 0, nullptr, nullptr);
 }
-
-IOReturn NTIDKernelClient::getTPMInfo(NativeTouchIDTPMInfoOut &out) {
-    if (connect_ == IO_OBJECT_NULL)
-        return kIOReturnNotOpen;
-    size_t outSize = sizeof(out);
-    memset(&out, 0, sizeof(out));
-    return IOConnectCallStructMethod(connect_, kNTIDMethodGetTPMInfo, nullptr, 0, &out, &outSize);
-}
-
-IOReturn NTIDKernelClient::tpmTransceive(const NativeTouchIDTPMXferIo &in, NativeTouchIDTPMXferIo &out) {
-    if (connect_ == IO_OBJECT_NULL)
-        return kIOReturnNotOpen;
-    size_t outSize = sizeof(out);
-    memset(&out, 0, sizeof(out));
-    return IOConnectCallStructMethod(connect_, kNTIDMethodTPMTransceive, &in, sizeof(in), &out, &outSize);
-}

@@ -13,6 +13,8 @@
 #include "kern_acm.hpp"
 #include "kern_eos.hpp"
 
+OSDefineMetaClassAndStructors(NativeTouchIDBootstrap, IOService)
+
 OSDefineMetaClassAndStructors(NativeTouchID, IOService)
 
 IOService *NativeTouchID::probe(IOService *provider, SInt32 *score) {

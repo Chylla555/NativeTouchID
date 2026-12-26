@@ -9,6 +9,7 @@
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdio.h>
+#include <unistd.h>
 #include <string.h>
 
 namespace {
@@ -246,6 +247,47 @@ bool NTIDSpiIokit::formatInfo(const NtidSpiInfo &info, std::string &out) {
              info.bar0ConfigHigh,
              info.bar0ConfigLow);
     out = buf;
+    char extra[512];
+    snprintf(extra,
+             sizeof(extra),
+             " acpi=%s path=%s acpi_flags=0x%02x max_clock=%u cs=%u mode=%u "
+             "reset_pad=0x%06x output_pin=%u irq_pin=%u reset=%s",
+             info.acpi.acpiID[0] ? info.acpi.acpiID : "?",
+             info.acpi.acpiPath[0] ? info.acpi.acpiPath : "?",
+             static_cast<unsigned>(info.acpi.flags),
+             info.acpi.maxClockHz,
+             static_cast<unsigned>(info.acpi.chipSelect),
+             static_cast<unsigned>(info.acpi.spiMode),
+             info.acpi.resetPad == UINT32_MAX ? 0U : info.acpi.resetPad,
+             info.acpi.outputPin == UINT16_MAX ? 0U : info.acpi.outputPin,
+             info.acpi.interruptPin == UINT16_MAX ? 0U : info.acpi.interruptPin,
+             (info.acpi.flags & kNTIDSpiResetAvailable) ? "available" : "unavailable");
+    out += extra;
+    return true;
+}
+
+bool NTIDSpiIokit::reset(bool activeHigh, uint32_t pulseMs, uint32_t settleMs, std::string *errorOut) {
+    if (!isOpen())
+        return failWith(errorOut, "SPI service is not open");
+    if (readOnly_)
+        return failWith(errorOut, "SPI service is open read-only");
+    NtidSpiInfo info {};
+    std::string infoErr;
+    if (!getInfo(info, &infoErr))
+        return failWith(errorOut, infoErr);
+    if (!(info.acpi.flags & kNTIDSpiResetAvailable))
+        return failWith(errorOut, "GPIO reset unavailable");
+    if (pulseMs == 0 || pulseMs > kNTIDSpiResetMaxPulseMs)
+        return failWith(errorOut, "GPIO reset pulse out of range");
+    NtidSpiResetIn in {};
+    in.flags = activeHigh ? kNTIDSpiResetActiveHigh : 0U;
+    in.pulseMs = pulseMs;
+    size_t outSize = 0;
+    kern_return_t kr = IOConnectCallStructMethod(connect_, kNTIDSpiMethodReset, &in, sizeof(in), nullptr, &outSize);
+    if (kr != KERN_SUCCESS)
+        return failWith(errorOut, formatIoReturn("NativeTouchIDSPI reset", kr));
+    if (settleMs)
+        usleep(settleMs * 1000U);
     return true;
 }
 

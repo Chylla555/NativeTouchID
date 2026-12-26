@@ -17,7 +17,7 @@
 //          +- NCM Data -> AppleUSBNCMData -> enX -> IONetworkStack
 //
 
-#include "ntid_ncm.hpp"
+#include "kern_ncm.hpp"
 
 #include <Headers/kern_util.hpp>
 #include <IOKit/IOLib.h>
@@ -472,7 +472,7 @@ bool NativeTouchIDNCM::start(IOService *provider) {
         gigeMed->release();
 
     if (!attachInterface(reinterpret_cast<IONetworkInterface **>(&mNetIf), false) || !mNetIf) {
-        SYSLOG("eos-ntid", "NativeTouchIDNCM attachInterface failed");
+        SYSLOG("eos", "NativeTouchIDNCM attachInterface failed");
         return false;
     }
     /* The internal T2 iBridge NCM link is built-in on MacBookPro16,2. */
@@ -481,7 +481,7 @@ bool NativeTouchIDNCM::start(IOService *provider) {
     mNetIf->registerService();
 
     registerService();
-    SYSLOG("eos-ntid",
+    SYSLOG("eos",
            "published hidden iBridge AppleUSBNCMData interface (idVendor=0x05ac idProduct=0x%04x portType=%u link=inactive)",
            kT2ProductID,
            2u);
@@ -634,7 +634,7 @@ bool NativeTouchIDNCM::configureInterface(IONetworkInterface *netif) {
 void NativeTouchIDNCM::setBridgeIdentity(bool t2Active) {
     mT2Active = t2Active;
     publishBridgeProperties();
-    SYSLOG("eos-ntid",
+    SYSLOG("eos",
            "iBridge AppleUSBNCMData identity -> %s (idProduct=0x%04x USBPortType=%u)",
            t2Active ? "internal T2 bridge" : "external bridge",
            t2Active ? kT2ProductID : 0x1904u,
@@ -647,7 +647,7 @@ void NativeTouchIDNCM::setBridgePublished(bool published) {
         setLinkStatus(kIONetworkLinkValid | kIONetworkLinkActive, mActiveMedium, 100000000ULL);
     else
         setLinkStatus(kIONetworkLinkValid, nullptr, 0);
-    SYSLOG("eos-ntid",
+    SYSLOG("eos",
            "iBridge NCM bridge link %s (enabled=%d)",
            published ? "active" : "inactive",
            mEnabled ? 1 : 0);

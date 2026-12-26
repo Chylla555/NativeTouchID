@@ -30,7 +30,6 @@
 #include "ntid_kernel_client.hpp"
 #include "ntid_power_monitor.hpp"
 #include "ntid_rsd_bridge.hpp"
-#include "ntid_tpm_vault.hpp"
 #include "../sensors/ntid_sensor_registry.hpp"
 
 extern char **environ;
@@ -709,44 +708,6 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    NativeTouchIDTPMInfoOut tpmInfo {};
-    if (kernelClient.getTPMInfo(tpmInfo) == kIOReturnSuccess && tpmInfo.present) {
-        cfg.tpmPresent = true;
-        cfg.tpmDidVid = tpmInfo.didVid;
-        uint8_t tpmKey[32] {};
-        NTIDTPMVaultStatus tpmStatus {};
-        if (ntid_tpm_ensure_storage_key(kernelClient, tpmKey, &tpmStatus)) {
-            cfg.tpmStorageReady = true;
-            memcpy(cfg.tpmStorageKey, tpmKey, sizeof(cfg.tpmStorageKey));
-            uint64_t counter = 0;
-            uint32_t tpmRc = 0;
-            bool counterOk = ntid_tpm_nv_ensure_and_read(kernelClient, &counter, &tpmRc);
-            const char *tpmTransport = tpmInfo.transport == 2u ? "CRB"
-                                       : tpmInfo.transport == 1u ? "TIS"
-                                       : "unknown";
-            fprintf(stderr,
-                    "[ntid] TPM 2.0 present transport=%s did_vid=0x%08x; template key %s; NV counter=%s\n",
-                    tpmTransport,
-                    tpmInfo.didVid,
-                    tpmStatus.storageKeyCreated ? "created and PCR7-sealed" : "unsealed from PCR7 vault",
-                    counterOk ? "ready" : "unavailable");
-            if (counterOk && cfg.verbose)
-                fprintf(stderr, "[ntid] TPM NV 0x%08x counter=%llu\n",
-                        NTID_TPM_NV_COUNTER,
-                        static_cast<unsigned long long>(counter));
-        } else {
-            fprintf(stderr,
-                    "[ntid:error] TPM present did_vid=0x%08x but template vault unavailable (rc=0x%x err=%d); "
-                    "using plaintext template storage\n",
-                    tpmInfo.didVid,
-                    tpmStatus.lastTpmRc,
-                    tpmStatus.lastError);
-        }
-        memset(tpmKey, 0, sizeof(tpmKey));
-    } else {
-        fprintf(stderr, "[ntid] TPM 2.0 service not present; using plaintext template storage\n");
-    }
-
     char bridgeIfName[16] {};
     unsigned int bridgeIfIndex = 0;
     bool haveBridgeNcm = false;
@@ -766,8 +727,7 @@ int main(int argc, char *argv[]) {
         if (!ntid_configure_bridge_addresses(bridgeIfName, true)) {
             fprintf(stderr, "[ntid:error] failed to configure T2 link-local addresses on %s\n", bridgeIfName);
         }
-        uint64_t chipId = (static_cast<uint64_t>(tpmInfo.didVid) << 32) | tpmInfo.intfCap;
-        rsdBridge = ntid_rsd_bridge_start(bridgeIfName, bridgeIfIndex, chipId, cfg.verbose);
+        rsdBridge = ntid_rsd_bridge_start(bridgeIfName, bridgeIfIndex, 0, cfg.verbose);
         fprintf(stderr, "[ntid] T2 bridge interface=%s ifindex=%u rsd=%s\n",
                 bridgeIfName,
                 bridgeIfIndex,

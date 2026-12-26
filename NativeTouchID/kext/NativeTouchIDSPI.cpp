@@ -8,6 +8,7 @@
 #include "NativeTouchIDSPI.hpp"
 
 #include <IOKit/IODeviceMemory.h>
+#include <IOKit/IODeviceTreeSupport.h>
 #include <IOKit/IOLib.h>
 #include <kern/clock.h>
 #include <string.h>
@@ -15,6 +16,9 @@
 #include <Headers/kern_util.hpp>
 #include <Headers/kern_version.hpp>
 #include <Headers/plugin_start.hpp>
+
+#include "NativeTouchIDACPIResources.hpp"
+#include "NativeTouchIDACPIGPIO.hpp"
 
 namespace {
 
@@ -112,6 +116,81 @@ bool readPciBar0Address(IOPCIDevice *pciDevice, uint64_t &addressOut) {
         return false;
     addressOut = address;
     return true;
+}
+
+bool deviceHasACPIID(IOACPIPlatformDevice *device, const char *id) {
+    auto matches = [&](const char *key) {
+        auto *data = OSDynamicCast(OSData, device->getProperty(key));
+        return data && ntidACPIContainsID(data->getBytesNoCopy(), data->getLength(), id);
+    };
+    return matches("name") || matches("compatible");
+}
+
+bool deviceMatchesAnyID(IOACPIPlatformDevice *device, OSArray *ids) {
+    if (!ids)
+        return false;
+    const unsigned count = ids->getCount();
+    for (unsigned i = 0; i < count; ++i) {
+        auto *hid = OSDynamicCast(OSString, ids->getObject(i));
+        if (hid && deviceHasACPIID(device, hid->getCStringNoCopy()))
+            return true;
+    }
+    return false;
+}
+
+bool matchConfiguredSensor(IOACPIPlatformDevice *device,
+                           OSDictionary *sensors,
+                           char *matchedID,
+                           size_t matchedIDSize,
+                           char *fallbackField,
+                           size_t fallbackFieldSize) {
+    if (!sensors)
+        return false;
+    OSCollectionIterator *iter = OSCollectionIterator::withCollection(sensors);
+    if (!iter)
+        return false;
+    bool found = false;
+    while (auto *key = OSDynamicCast(OSSymbol, iter->getNextObject())) {
+        const char *acpiID = key->getCStringNoCopy();
+        if (!acpiID || !acpiID[0] || !deviceHasACPIID(device, acpiID))
+            continue;
+        strlcpy(matchedID, acpiID, matchedIDSize);
+        fallbackField[0] = 0;
+        if (auto *entry = OSDynamicCast(OSDictionary, sensors->getObject(key))) {
+            if (auto *field = OSDynamicCast(OSString, entry->getObject("FallbackResetField")))
+                strlcpy(fallbackField, field->getCStringNoCopy(), fallbackFieldSize);
+        }
+        found = true;
+        break;
+    }
+    iter->release();
+    return found;
+}
+
+template <typename Match>
+IOACPIPlatformDevice *copyUniqueChild(IOACPIPlatformDevice *bus, Match matches, bool exclusive = false) {
+    OSIterator *iterator = bus->getChildIterator(gIOACPIPlane);
+    if (!iterator)
+        return nullptr;
+    IOACPIPlatformDevice *found = nullptr;
+    while (OSObject *obj = iterator->getNextObject()) {
+        auto *child = OSDynamicCast(IOACPIPlatformDevice, obj);
+        if (!child)
+            continue;
+        const bool match = matches(child);
+        if (!match && !exclusive)
+            continue;
+        if (!match || found) {
+            OSSafeReleaseNULL(found);
+            break;
+        }
+        found = child;
+        found->retain();
+    }
+    if (!iterator->isValid())
+        OSSafeReleaseNULL(found);
+    iterator->release();
+    return found;
 }
 
 } // namespace
@@ -274,6 +353,19 @@ bool NativeTouchIDSPI::start(IOService *provider) {
         return false;
     }
 
+    if (configureAcpi()) {
+        const bool resetAvailable = refreshResetState();
+        SYSLOG("spi",
+               "ACPI GPIO %s path=%s reset_pin=%u reset_pad=0x%06x reset=%s",
+               acpi_.acpiID,
+               acpi_.acpiPath,
+               acpi_.outputPin == UINT16_MAX ? 0U : acpi_.outputPin,
+               acpi_.resetPad == UINT32_MAX ? 0U : acpi_.resetPad,
+               resetAvailable ? "available" : "unavailable");
+    } else {
+        SYSLOG("spi", "ACPI GPIO not configured; GPIO reset unavailable");
+    }
+
     if (!initController()) {
         SYSLOG("spi", "failed to initialize LPSS SPI controller");
         stop(provider);
@@ -295,6 +387,15 @@ bool NativeTouchIDSPI::start(IOService *provider) {
     setProperty("BAR0ConfigLow", bar0ConfigLow_, 32);
     setProperty("BAR0ConfigHigh", bar0ConfigHigh_, 32);
     setProperty("MapSource", mapSource_, 32);
+    if (acpi_.acpiID[0])
+        setProperty("ACPIHardwareID", acpi_.acpiID);
+    if (acpi_.acpiPath[0])
+        setProperty("ACPIPath", acpi_.acpiPath);
+    if (acpi_.outputPin != UINT16_MAX)
+        setProperty("GPIOOutputPin", acpi_.outputPin, 32);
+    if (acpi_.resetPad != UINT32_MAX)
+        setProperty("GPIOResetPad", acpi_.resetPad, 32);
+    setProperty("GPIOResetAvailable", (acpi_.flags & kNTIDSpiResetAvailable) != 0);
     registerService();
     return true;
 }
@@ -309,6 +410,8 @@ void NativeTouchIDSPI::stop(IOService *provider) {
         }
         IOLockUnlock(transferLock_);
     }
+    OSSafeReleaseNULL(acpiScope_);
+    OSSafeReleaseNULL(acpiSensor_);
     regs_ = nullptr;
     if (barMap_) {
         barMap_->release();
@@ -327,6 +430,8 @@ void NativeTouchIDSPI::stop(IOService *provider) {
 }
 
 void NativeTouchIDSPI::free() {
+    OSSafeReleaseNULL(acpiScope_);
+    OSSafeReleaseNULL(acpiSensor_);
     if (barMap_) {
         barMap_->release();
         barMap_ = nullptr;
@@ -358,6 +463,143 @@ UInt32 NativeTouchIDSPI::readPriv(UInt32 offset) const {
 
 void NativeTouchIDSPI::writePriv(UInt32 offset, UInt32 value) const {
     regs_[(0x200U + offset) >> 2] = value;
+}
+
+bool NativeTouchIDSPI::configureAcpi() {
+    OSSafeReleaseNULL(acpiScope_);
+    OSSafeReleaseNULL(acpiSensor_);
+    memset(&acpi_, 0, sizeof(acpi_));
+    acpi_.resetPad = UINT32_MAX;
+    acpi_.outputPin = UINT16_MAX;
+    acpi_.interruptPin = UINT16_MAX;
+    acpi_.maxClockHz = kDefaultSpiSpeedHz;
+    fallbackResetField_[0] = 0;
+
+    auto *sensors = OSDynamicCast(OSDictionary, getProperty("NTIDSPISensors"));
+    if (!sensors) {
+        SYSLOG("spi", "ACPI GPIO unavailable: missing NTIDSPISensors property");
+        return false;
+    }
+    auto *spi = OSDynamicCast(IOACPIPlatformDevice, pciDevice_->getProperty("acpi-device"));
+    if (!spi) {
+        SYSLOG("spi", "ACPI GPIO unavailable: no acpi-device on SPI controller");
+        return false;
+    }
+
+    char matchedID[sizeof(acpi_.acpiID)] {};
+    char resetField[sizeof(fallbackResetField_)] {};
+    IOACPIPlatformDevice *sensor = copyUniqueChild(
+        spi,
+        [&](IOACPIPlatformDevice *dev) {
+            return matchConfiguredSensor(dev, sensors, matchedID, sizeof(matchedID), resetField, sizeof(resetField));
+        },
+        true);
+    if (!sensor || !matchedID[0]) {
+        SYSLOG("spi", "ACPI GPIO unavailable: no matching fingerprint sensor child");
+        if (sensor)
+            sensor->release();
+        return false;
+    }
+    acpiSensor_ = sensor;
+    strlcpy(acpi_.acpiID, matchedID, sizeof(acpi_.acpiID));
+    strlcpy(fallbackResetField_, resetField, sizeof(fallbackResetField_));
+
+    auto *spiNode = sensor->getParentEntry(gIOACPIPlane);
+    auto *bridge = spiNode ? spiNode->getParentEntry(gIOACPIPlane) : nullptr;
+    auto *scope = bridge ? OSDynamicCast(IOACPIPlatformDevice, bridge->getParentEntry(gIOACPIPlane)) : nullptr;
+    if (scope) {
+        scope->retain();
+        acpiScope_ = scope;
+    }
+
+    if (sensor->validateObject("_STA") == kIOReturnSuccess) {
+        UInt32 status = 0;
+        if (sensor->evaluateInteger("_STA", &status) != kIOReturnSuccess || (status & 3U) != 3U) {
+            SYSLOG("spi", "ACPI fingerprint sensor _STA is disabled (0x%x)", status);
+            return false;
+        }
+    }
+
+    int length = sizeof(acpi_.acpiPath);
+    if (!sensor->getPath(acpi_.acpiPath, &length, gIOACPIPlane)) {
+        SYSLOG("spi", "ACPI fingerprint sensor path unavailable");
+        acpi_.acpiPath[0] = 0;
+    }
+
+    OSObject *obj = nullptr;
+    const IOReturn ret = sensor->evaluateObject("_CRS", &obj);
+    auto *data = ret == kIOReturnSuccess ? OSDynamicCast(OSData, obj) : nullptr;
+    auto *gpioIDs = OSDynamicCast(OSArray, getProperty("NTIDGPIOControllers"));
+    auto *gpio = data && scope
+                     ? copyUniqueChild(scope, [&](IOACPIPlatformDevice *dev) {
+                           return deviceMatchesAnyID(dev, gpioIDs);
+                       })
+                     : nullptr;
+    NTIDACPI::ResourceSources names {scope ? scope->getName(gIOACPIPlane) : nullptr,
+                                     bridge ? bridge->getName(gIOACPIPlane) : nullptr,
+                                     spiNode ? spiNode->getName(gIOACPIPlane) : nullptr,
+                                     gpio ? gpio->getName(gIOACPIPlane) : nullptr};
+    const auto *bytes = data ? static_cast<const uint8_t *>(data->getBytesNoCopy()) : nullptr;
+    const bool valid = (ret != kIOReturnSuccess || bytes) &&
+                       NTIDACPI::parseResources(bytes, data ? data->getLength() : 0, names, acpi_);
+    if (gpio)
+        gpio->release();
+    OSSafeReleaseNULL(obj);
+    if (!valid) {
+        SYSLOG("spi", "ACPI _CRS parsing failed for %s", acpi_.acpiPath);
+        return false;
+    }
+    if (!(acpi_.flags & kNTIDSpiAcpiFromCRS) && fallbackResetField_[0])
+        (void)NTIDACPI::resolveFallbackResetPin(scope, fallbackResetField_, acpi_);
+    else if (scope && acpi_.outputPin != UINT16_MAX) {
+        UInt32 encoded = 0;
+        if (NTIDACPI::resolveGPIOPad(scope, acpi_.outputPin, encoded))
+            acpi_.resetPad = encoded;
+    }
+    return true;
+}
+
+bool NativeTouchIDSPI::refreshResetState() {
+    bool available = false;
+    if (acpiScope_ && acpi_.resetPad != UINT32_MAX && acpi_.outputPin != UINT16_MAX) {
+        OSNumber *pad = OSNumber::withNumber(acpi_.resetPad, 32);
+        if (pad) {
+            available = NTIDACPI::canPulseReset(acpiScope_, pad, acpi_.outputPin);
+            pad->release();
+        }
+    }
+    if (available)
+        acpi_.flags |= kNTIDSpiResetAvailable;
+    else
+        acpi_.flags &= static_cast<uint8_t>(~kNTIDSpiResetAvailable);
+    return available;
+}
+
+IOReturn NativeTouchIDSPI::resetGpio(uint32_t flags, uint32_t pulseMs) {
+    if ((flags & ~static_cast<uint32_t>(kNTIDSpiResetActiveHigh)) != 0U ||
+        pulseMs == 0U || pulseMs > kNTIDSpiResetMaxPulseMs)
+        return kIOReturnBadArgument;
+    if (!transferLock_)
+        return kIOReturnNotReady;
+    IOLockLock(transferLock_);
+    IOReturn ret = kIOReturnNotPermitted;
+    if (refreshResetState()) {
+        OSNumber *pad = OSNumber::withNumber(acpi_.resetPad, 32);
+        if (pad) {
+            ret = NTIDACPI::pulseReset(acpiScope_,
+                                       pad,
+                                       acpi_.outputPin,
+                                       (flags & kNTIDSpiResetActiveHigh) != 0U,
+                                       pulseMs);
+            pad->release();
+        } else {
+            ret = kIOReturnNoMemory;
+        }
+    }
+    if (ret != kIOReturnSuccess)
+        SYSLOG("spi", "GPIO reset failed (0x%x) pin=%u pad=0x%06x", ret, acpi_.outputPin, acpi_.resetPad);
+    IOLockUnlock(transferLock_);
+    return ret;
 }
 
 bool NativeTouchIDSPI::initController() {
@@ -815,10 +1057,13 @@ void NativeTouchIDSPI::copyInfo(NtidSpiInfo *out) {
         out->lastTransferStatus = lastTransferStatus_;
         out->transferCount = transferCount_;
         out->errorCount = errorCount_;
+        out->acpi = acpi_;
         return;
     }
 
     IOLockLock(transferLock_);
+    (void)refreshResetState();
+    out->acpi = acpi_;
     out->lastTransferStatus = lastTransferStatus_;
     out->transferCount = transferCount_;
     out->errorCount = errorCount_;

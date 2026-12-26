@@ -236,19 +236,19 @@ void NativeTouchIDACM::init() {
         lock = IOLockAlloc();
     auto err = lilu.onKextLoad(&kAcmKextInfo, 1, onKextLoad, this);
     if (err != LiluAPI::Error::NoError)
-        SYSLOG("acm-ntid", "failed to register ACM kext load callback: %d", err);
+        SYSLOG("acm", "failed to register ACM kext load callback: %d", err);
     else
-        SYSLOG("acm-ntid", "ACM kext load callback registered; waiting for AppleCredentialManager");
+        SYSLOG("acm", "ACM kext load callback registered; waiting for AppleCredentialManager");
 }
 
 void NativeTouchIDACM::onKextLoad(
     void *user, KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size) {
     auto *self = static_cast<NativeTouchIDACM *>(user);
     if (!self) {
-        SYSLOG("acm-ntid", "ACM kext load callback without instance");
+        SYSLOG("acm", "ACM kext load callback without instance");
         return;
     }
-    SYSLOG("acm-ntid",
+    SYSLOG("acm",
            "AppleCredentialManager load callback: index=%zu addr=0x%llx size=0x%zx",
            index,
            static_cast<unsigned long long>(address),
@@ -260,7 +260,7 @@ int32_t NativeTouchIDACM::validateBiometryPresent(
     uint64_t callerPerms, const void *oldVal, size_t oldSize, const void *newVal, size_t newSize) {
     BiometryValidatorFn orig = __atomic_load_n(&origBiometryValidator, __ATOMIC_ACQUIRE);
     if (!orig) {
-        SYSLOG("acm-ntid", "validateBiometryPresent called before original validator was captured");
+        SYSLOG("acm", "validateBiometryPresent called before original validator was captured");
         return -1;
     }
     const uint64_t requestedPerms = callerPerms;
@@ -273,9 +273,9 @@ int32_t NativeTouchIDACM::validateBiometryPresent(
     const int32_t ret = orig(callerPerms, oldVal, oldSize, newVal, newSize);
     static bool loggedKernelValidation = false;
     if (kernelMapped && !__atomic_exchange_n(&loggedKernelValidation, true, __ATOMIC_RELAXED))
-        SYSLOG("acm-ntid", "validateBiometryPresent mapped kKernelServiceMask (0x%llx) -> kTouchIDMask, result=%d",
+        SYSLOG("acm", "validateBiometryPresent mapped kKernelServiceMask (0x%llx) -> kTouchIDMask, result=%d",
                static_cast<unsigned long long>(requestedPerms), ret);
-    DBGLOG("acm-ntid",
+    DBGLOG("acm",
            "validateBiometryPresent perms=0x%llx kernelMapped=%d result=%d",
            static_cast<unsigned long long>(requestedPerms),
            kernelMapped ? 1 : 0,
@@ -290,14 +290,14 @@ bool NativeTouchIDACM::enableBiometryTables(mach_vm_address_t credGetPerms,
     mach_vm_address_t credSlotFn = findInternalCallee(credGetPerms, imageBase, imageSize);
     mach_vm_address_t envSlotFn = findInternalCallee(envGetEntitlement, imageBase, imageSize);
     if (!credSlotFn || !envSlotFn) {
-        SYSLOG("acm-ntid", "failed to locate ACM lookup helpers");
+        SYSLOG("acm", "failed to locate ACM lookup helpers");
         return false;
     }
 
     mach_vm_address_t credTable = findCredTable(credSlotFn, imageBase, imageSize);
     EnvTableLayout env {};
     if (!credTable || !findEnvTable(envSlotFn, imageBase, imageSize, env)) {
-        SYSLOG("acm-ntid", "failed to validate ACM metadata tables");
+        SYSLOG("acm", "failed to validate ACM metadata tables");
         return false;
     }
 
@@ -318,7 +318,7 @@ bool NativeTouchIDACM::enableBiometryTables(mach_vm_address_t credGetPerms,
         } else {
             tableEnabled = true;
         }
-        SYSLOG("acm-ntid",
+        SYSLOG("acm",
                "ACM biometry validator already hooked (credTable=0x%llx envTable=0x%llx envStride=0x%zx valOff=0x%zx)",
                static_cast<unsigned long long>(credTable),
                static_cast<unsigned long long>(env.tableAddr),
@@ -328,7 +328,7 @@ bool NativeTouchIDACM::enableBiometryTables(mach_vm_address_t credGetPerms,
     }
 
     if (MachInfo::setKernelWriting(true, KernelPatcher::kernelWriteLock) != KERN_SUCCESS) {
-        SYSLOG("acm-ntid", "failed to acquire write window for ACM table update");
+        SYSLOG("acm", "failed to acquire write window for ACM table update");
         return false;
     }
 
@@ -351,7 +351,7 @@ bool NativeTouchIDACM::enableBiometryTables(mach_vm_address_t credGetPerms,
     } else {
         tableEnabled = true;
     }
-    SYSLOG("acm-ntid",
+    SYSLOG("acm",
            "ACM biometry tables enabled: credTable=0x%llx envTable=0x%llx stride=0x%zx valOff=0x%zx "
            "credAdd=0x%llx->0x%llx envBioSet=0x%llx->0x%llx envBuiltinSet=0x%llx->0x%llx",
            static_cast<unsigned long long>(credTable),
@@ -376,11 +376,11 @@ void NativeTouchIDACM::processKext(KernelPatcher &patcher, size_t index, mach_vm
         bool done = tableEnabled;
         IOLockUnlock(lock);
         if (done) {
-            DBGLOG("acm-ntid", "ACM kext load callback skipped: tables already enabled");
+            DBGLOG("acm", "ACM kext load callback skipped: tables already enabled");
             return;
         }
     } else if (tableEnabled) {
-        DBGLOG("acm-ntid", "ACM kext load callback skipped: tables already enabled");
+        DBGLOG("acm", "ACM kext load callback skipped: tables already enabled");
         return;
     }
 
@@ -411,10 +411,10 @@ void NativeTouchIDACM::processKext(KernelPatcher &patcher, size_t index, mach_vm
     };
 
     if (!patcher.solveMultiple(index, reqs, address, size)) {
-        SYSLOG("acm-ntid", "failed to resolve required ACM symbols");
+        SYSLOG("acm", "failed to resolve required ACM symbols");
         return;
     }
-    SYSLOG("acm-ntid", "resolved all %zu required ACM symbols", arrsize(reqs));
+    SYSLOG("acm", "resolved all %zu required ACM symbols", arrsize(reqs));
 
     if (lock)
         IOLockLock(lock);
@@ -430,13 +430,13 @@ void NativeTouchIDACM::processKext(KernelPatcher &patcher, size_t index, mach_vm
     symbolsReady = true;
     if (lock)
         IOLockUnlock(lock);
-    SYSLOG("acm-ntid", "ACM symbols ready; installing biometry permission hooks");
+    SYSLOG("acm", "ACM symbols ready; installing biometry permission hooks");
 
     if (!enableBiometryTables(symCredGetPerms, symEnvGetEntitlement, address, size)) {
-        SYSLOG("acm-ntid", "failed to enable ACM biometry tables");
+        SYSLOG("acm", "failed to enable ACM biometry tables");
         return;
     }
-    SYSLOG("acm-ntid", "ACM initialization complete (tableEnabled=1 symbolsReady=1)");
+    SYSLOG("acm", "ACM initialization complete (tableEnabled=1 symbolsReady=1)");
 }
 
 void NativeTouchIDACM::getStatusSnapshot(
@@ -460,7 +460,7 @@ void NativeTouchIDACM::getStatusSnapshot(
 
 IOReturn NativeTouchIDACM::setBiometryAvailability(uint8_t biometryType, bool available) {
     if (!lock) {
-        SYSLOG("acm-ntid", "setBiometryAvailability(type=%u, avail=%d) failed: lock unavailable",
+        SYSLOG("acm", "setBiometryAvailability(type=%u, avail=%d) failed: lock unavailable",
                biometryType, available ? 1 : 0);
         return kIOReturnNotReady;
     }
@@ -470,7 +470,7 @@ IOReturn NativeTouchIDACM::setBiometryAvailability(uint8_t biometryType, bool av
         const bool symbols = symbolsReady;
         const bool table = tableEnabled;
         IOLockUnlock(lock);
-        SYSLOG("acm-ntid",
+        SYSLOG("acm",
                "setBiometryAvailability(type=%u, avail=%d) skipped: symbolsReady=%d tableEnabled=%d",
                biometryType,
                available ? 1 : 0,
@@ -480,7 +480,7 @@ IOReturn NativeTouchIDACM::setBiometryAvailability(uint8_t biometryType, bool av
     }
     if (!available && !biometryEnabled) {
         IOLockUnlock(lock);
-        DBGLOG("acm-ntid", "setBiometryAvailability(type=%u) already disabled", biometryType);
+        DBGLOG("acm", "setBiometryAvailability(type=%u) already disabled", biometryType);
         return kIOReturnSuccess;
     }
 
@@ -507,7 +507,7 @@ IOReturn NativeTouchIDACM::setBiometryAvailability(uint8_t biometryType, bool av
     IOLockUnlock(lock);
 
     if (err != 0) {
-        SYSLOG("acm-ntid",
+        SYSLOG("acm",
                "setBiometryAvailability(type=%u, avail=%d) failed: err=%d builtinCalled=%d builtinConfigured=%d",
                biometryType,
                available ? 1 : 0,
@@ -517,7 +517,7 @@ IOReturn NativeTouchIDACM::setBiometryAvailability(uint8_t biometryType, bool av
         return kIOReturnError;
     }
 
-    SYSLOG("acm-ntid",
+    SYSLOG("acm",
            "setBiometryAvailability ok: type=%u avail=%d builtinCalled=%d builtinConfigured=%d biometryEnabled=%d",
            biometryType,
            available ? 1 : 0,
@@ -529,11 +529,11 @@ IOReturn NativeTouchIDACM::setBiometryAvailability(uint8_t biometryType, bool av
 
 IOReturn NativeTouchIDACM::grantMatchCredential(const NativeTouchIDMatchGrantIn &req) {
     if (!lock) {
-        SYSLOG("acm-ntid", "grantMatchCredential failed: lock unavailable");
+        SYSLOG("acm", "grantMatchCredential failed: lock unavailable");
         return kIOReturnNotReady;
     }
     if (req.acmContextLength == 0 || req.acmContextLength > NTID_MAX_ACM_CONTEXT_LEN) {
-        SYSLOG("acm-ntid", "grantMatchCredential invalid acm context length=%u", req.acmContextLength);
+        SYSLOG("acm", "grantMatchCredential invalid acm context length=%u", req.acmContextLength);
         return kIOReturnBadArgument;
     }
 
@@ -542,7 +542,7 @@ IOReturn NativeTouchIDACM::grantMatchCredential(const NativeTouchIDMatchGrantIn 
         const bool symbols = symbolsReady;
         const bool table = tableEnabled;
         IOLockUnlock(lock);
-        SYSLOG("acm-ntid",
+        SYSLOG("acm",
                "grantMatchCredential skipped: symbolsReady=%d tableEnabled=%d",
                symbols ? 1 : 0,
                table ? 1 : 0);
@@ -553,7 +553,7 @@ IOReturn NativeTouchIDACM::grantMatchCredential(const NativeTouchIDMatchGrantIn 
     const uint32_t flags = req.matchFlags ? req.matchFlags : 5U;
     const char *stage = "contextCreate";
 
-    DBGLOG("acm-ntid", "grantMatchCredential start: ctxLen=%u flags=0x%x", req.acmContextLength, flags);
+    DBGLOG("acm", "grantMatchCredential start: ctxLen=%u flags=0x%x", req.acmContextLength, flags);
 
     // Biometrickitd arms matches with an externalized ACM handle. If the handle has been
     // disposed or AppleCredentialManager transiently fails the query, retry a few times and
@@ -589,7 +589,7 @@ IOReturn NativeTouchIDACM::grantMatchCredential(const NativeTouchIDMatchGrantIn 
         IOLockUnlock(lock);
         char hexBuf[NTID_MAX_ACM_CONTEXT_LEN * 2 + 1] {};
         formatHex(req.acmContext, req.acmContextLength, hexBuf, sizeof(hexBuf));
-        SYSLOG("acm-ntid",
+        SYSLOG("acm",
                "grantMatchCredential failed at %s: ACMContextCreateWithExternalForm returned null "
                "(ctxLen=%u attempts=%u queryRet=%d found=%u querySize=%zu handle=%s)",
                stage,
@@ -601,7 +601,7 @@ IOReturn NativeTouchIDACM::grantMatchCredential(const NativeTouchIDMatchGrantIn 
                hexBuf);
         return kIOReturnError;
     }
-    DBGLOG("acm-ntid", "ACM context created from external form (ctxLen=%u)", req.acmContextLength);
+    DBGLOG("acm", "ACM context created from external form (ctxLen=%u)", req.acmContextLength);
 
     void *cred = nullptr;
     stage = "credentialCreate";
@@ -649,7 +649,7 @@ IOReturn NativeTouchIDACM::grantMatchCredential(const NativeTouchIDMatchGrantIn 
     IOLockUnlock(lock);
 
     if (err != 0) {
-        SYSLOG("acm-ntid",
+        SYSLOG("acm",
                "grantMatchCredential failed at %s: err=%d ctxLen=%u flags=0x%x",
                stage,
                err,
@@ -658,7 +658,7 @@ IOReturn NativeTouchIDACM::grantMatchCredential(const NativeTouchIDMatchGrantIn 
         return kIOReturnError;
     }
 
-    SYSLOG("acm-ntid",
+    SYSLOG("acm",
            "granted biometry credential: count=%u flags=0x%x ctxLen=%u scope=%u",
            grantCount,
            flags,

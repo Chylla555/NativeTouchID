@@ -8,8 +8,8 @@
 // to MultiverseSupport / remoted on macOS 26.x.
 //
 
-#ifndef NTID_NCM_HPP
-#define NTID_NCM_HPP
+#ifndef KERN_NCM_HPP
+#define KERN_NCM_HPP
 
 #include <IOKit/IOService.h>
 #include <IOKit/IOLocks.h>

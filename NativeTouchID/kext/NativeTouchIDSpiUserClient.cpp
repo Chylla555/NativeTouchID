@@ -118,6 +118,7 @@ IOReturn NativeTouchIDSpiUserClient::externalMethod(uint32_t selector,
     static const IOExternalMethodDispatch kMethodDispatch[kNTIDSpiMethodCount] {
         {sDispatchMethod, 0, 0, 0, sizeof(NtidSpiInfo)},
         {sDispatchMethod, 0, sizeof(NtidSpiTransferIn), 0, sizeof(NtidSpiTransferOut)},
+        {sDispatchMethod, 0, sizeof(NtidSpiResetIn), 0, 0},
     };
 
     if (selector >= kNTIDSpiMethodCount)
@@ -179,6 +180,15 @@ IOReturn NativeTouchIDSpiUserClient::dispatchMethod(uint32_t selector, IOExterna
         memcpy(out, &resultOut, sizeof(resultOut));
         args->structureOutputSize = sizeof(NtidSpiTransferOut);
         return result;
+    }
+    if (selector == kNTIDSpiMethodReset) {
+        if (readOnly_)
+            return kIOReturnNotPrivileged;
+        if (!args->structureInput || args->structureInputSize != sizeof(NtidSpiResetIn))
+            return kIOReturnBadArgument;
+        NtidSpiResetIn in {};
+        memcpy(&in, args->structureInput, sizeof(in));
+        return service_->resetGpio(in.flags, in.pulseMs);
     }
     return kIOReturnUnsupported;
 }

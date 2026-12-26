@@ -314,6 +314,15 @@ bool NTIDElan7001Sensor::runHardwareInit(std::string *errorOut) {
         std::lock_guard<std::mutex> lock(stateMutex_);
         statusSummary_ = "elan7001:initializing";
     }
+    std::string gpioErr;
+    // ELAN reset is active-low: drive low to assert, then release high and settle.
+    if (spi_.reset(false, 10, 20, &gpioErr)) {
+        if (options_.verbose)
+            logMsg("GPIO hardware reset complete");
+    } else if (options_.verbose) {
+        logMsg("GPIO hardware reset skipped: %s", gpioErr.c_str());
+    }
+
     uint8_t initialStatus = 0;
     if (!readStatus(initialStatus, errorOut))
         return false;

@@ -11,28 +11,11 @@
 #include <string.h>
 
 #include "NativeTouchIDShared.h"
-#include "NativeTouchIDTPM.hpp"
 #include "kern_acm.hpp"
 #include "kern_aks.hpp"
 #include "kern_eos.hpp"
 
 OSDefineMetaClassAndStructors(NativeTouchIDUserClient, IOUserClient)
-
-static NativeTouchIDTPM *findTPMService() {
-    OSDictionary *match = IOService::serviceMatching("NativeTouchIDTPM");
-    if (!match)
-        return nullptr;
-    IOService *svc = IOService::copyMatchingService(match);
-    match->release();
-    if (!svc)
-        return nullptr;
-    auto *tpm = OSDynamicCast(NativeTouchIDTPM, svc);
-    if (!tpm) {
-        svc->release();
-        return nullptr;
-    }
-    return tpm;
-}
 
     bool NativeTouchIDUserClient::initWithTask(task_t owningTask,
                                                void *securityID,
@@ -135,9 +118,6 @@ IOReturn NativeTouchIDUserClient::externalMethod(uint32_t selector,
         {sDispatchMethod, 0, sizeof(NativeTouchIDAvailabilityIn), 0, 0},
         {sDispatchMethod, 0, sizeof(NativeTouchIDMatchGrantIn), 0, 0},
         {sDispatchMethod, 0, sizeof(NativeTouchIDEOSBridgeIn), 0, 0},
-        {sDispatchMethod, 0, 0, 0, 0},
-        {sDispatchMethod, 0, 0, 0, sizeof(NativeTouchIDTPMInfoOut)},
-        {sDispatchMethod, 0, sizeof(NativeTouchIDTPMXferIo), 0, sizeof(NativeTouchIDTPMXferIo)},
     };
 
     if (selector >= kNTIDMethodCount)
@@ -180,18 +160,6 @@ IOReturn NativeTouchIDUserClient::handleGetStatus(IOExternalMethodArguments *arg
         out->flags |= kNTIDStatusEOSPropertySet;
     if (gNTIDEOS.isNubPublished())
         out->flags |= kNTIDStatusEOSNubPublished;
-
-    NativeTouchIDTPM *tpm = findTPMService();
-    if (tpm) {
-        NativeTouchIDTPMInfoOut tinfo {};
-        if (tpm->queryInfo(&tinfo) == kIOReturnSuccess && tinfo.present) {
-            out->flags |= kNTIDStatusTPMPresent;
-            out->tpmPresent = 1;
-            out->tpmDidVid = tinfo.didVid;
-            out->tpmTxCount = tinfo.txCount;
-        }
-        tpm->release();
-    }
 
     out->matchGrantCount = grantCount;
     out->lastAcmError = acmErr;
@@ -263,42 +231,6 @@ IOReturn NativeTouchIDUserClient::dispatchMethod(uint32_t selector, IOExternalMe
         if (ret == kIOReturnSuccess)
             ownsBridgeNub = false;
         break;
-    case kNTIDMethodGetTPMInfo: {
-        if (!args->structureOutput || args->structureOutputSize < sizeof(NativeTouchIDTPMInfoOut)) {
-            ret = kIOReturnBadArgument;
-            break;
-        }
-        auto *out = static_cast<NativeTouchIDTPMInfoOut *>(args->structureOutput);
-        memset(out, 0, sizeof(*out));
-        NativeTouchIDTPM *tpm = findTPMService();
-        if (tpm) {
-            ret = tpm->queryInfo(out);
-            tpm->release();
-        } else {
-            ret = kIOReturnSuccess; /* present remains 0 */
-        }
-        args->structureOutputSize = sizeof(NativeTouchIDTPMInfoOut);
-        break;
-    }
-    case kNTIDMethodTPMTransceive: {
-        if (!args->structureInput || args->structureInputSize != sizeof(NativeTouchIDTPMXferIo) ||
-            !args->structureOutput || args->structureOutputSize < sizeof(NativeTouchIDTPMXferIo)) {
-            ret = kIOReturnBadArgument;
-            break;
-        }
-        auto *out = static_cast<NativeTouchIDTPMXferIo *>(args->structureOutput);
-        memset(out, 0, sizeof(*out));
-        NativeTouchIDTPM *tpm = findTPMService();
-        if (!tpm) {
-            out->status = -19;
-            ret = kIOReturnNotFound;
-            break;
-        }
-        ret = tpm->transceive(static_cast<const NativeTouchIDTPMXferIo *>(args->structureInput), out);
-        tpm->release();
-        args->structureOutputSize = sizeof(NativeTouchIDTPMXferIo);
-        break;
-    }
     default:
         break;
     }

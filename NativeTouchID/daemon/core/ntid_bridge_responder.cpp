@@ -31,7 +31,6 @@
 #include "NativeTouchIDShared.h"
 #include "ntid_kernel_client.hpp"
 #include "ntid_template_store.hpp"
-#include "ntid_tpm_vault.hpp"
 #include "../sensors/ntid_sensor.hpp"
 #include "../sensors/ntid_sensor_registry.hpp"
 
@@ -326,7 +325,6 @@ NTIDBridgeResponder::NTIDBridgeResponder(NTIDKernelClient *kernelClient,
 
     const std::string driverID = (sensor_ && sensor_->descriptor().id) ? sensor_->descriptor().id : "";
     store_ = std::make_unique<NTIDTemplateStore>(driverID);
-    store_->setStorageKey(config_.tpmStorageKey, config_.tpmStorageReady);
     store_->load();
     sysCfg_ = store_->systemConfig();
 }
@@ -1310,16 +1308,6 @@ void NTIDBridgeResponder::completeMatchForUID(uint32_t uid, const uint8_t identi
     store_->getCatacombUUID(uid, catUuid);
     store_->computeCatacombHash(uid, dbHash);
 
-    // TPM anti-rollback counter, analogous to T2 xART, incremented per match.
-    if (config_.tpmPresent && kernelClient_ && kernelClient_->isOpen()) {
-        uint64_t counter = 0;
-        uint32_t tpmRc = 0;
-        if (ntid_tpm_nv_increment(*kernelClient_, &counter, &tpmRc))
-            logInfo("TPM NV counter incremented: %llu", static_cast<unsigned long long>(counter));
-        else
-            logInfo("TPM NV counter increment failed: tpm_rc=0x%x", tpmRc);
-    }
-
     // Grant ACM credential in kernel before sending match result to biometrickitd.
     bool credAdded = false;
     IOReturn grantRet = kIOReturnNotOpen;
@@ -1597,27 +1585,6 @@ std::string NTIDBridgeResponder::handleControlCommand(const std::string &cmdLine
     }
     if (cmd == "sensors")
         return NTIDSensorRegistry::shared().formatSensorList();
-    if (cmd == "tpm" || cmd == "tpm-status") {
-        NativeTouchIDTPMInfoOut info {};
-        IOReturn kr = kernelClient_ ? kernelClient_->getTPMInfo(info) : kIOReturnNotOpen;
-        char buf[320];
-        const char *transport = info.transport == 2u ? "CRB"
-                                : info.transport == 1u ? "TIS"
-                                : "none";
-        snprintf(buf,
-                 sizeof(buf),
-                 "present=%u transport=%s kext_ret=0x%x did_vid=0x%08x mmio=0x%llx/0x%llx tx=%u storage_key=%s blob=%s\n",
-                 info.present,
-                 transport,
-                 kr,
-                 info.didVid,
-                 static_cast<unsigned long long>(info.mmioPhys),
-                 static_cast<unsigned long long>(info.mmioLen),
-                 info.txCount,
-                 config_.tpmStorageReady ? "ready" : "unavailable",
-                 access(NTID_TPM_VAULT_PATH, F_OK) == 0 ? "present" : "missing");
-        return buf;
-    }
     if (cmd == "list")
         return store_->formatIdentityList();
     if (cmd == "clear") {
@@ -1626,5 +1593,5 @@ std::string NTIDBridgeResponder::handleControlCommand(const std::string &cmdLine
         return "ok: cleared all stored identities and templates\n";
     }
 
-    return "commands: status | sensors | tpm-status | list | clear\n";
+    return "commands: status | sensors | list | clear\n";
 }

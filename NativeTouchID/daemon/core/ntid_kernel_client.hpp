@@ -30,8 +30,6 @@ public:
     IOReturn grantMatchCredential(const NativeTouchIDMatchGrantIn &req);
     IOReturn publishEOSBridge(const char *bsdName, const uint8_t mac[6]);
     IOReturn unpublishEOSBridge();
-    IOReturn getTPMInfo(NativeTouchIDTPMInfoOut &out);
-    IOReturn tpmTransceive(const NativeTouchIDTPMXferIo &in, NativeTouchIDTPMXferIo &out);
 
 private:
     io_connect_t connect_ {IO_OBJECT_NULL};
